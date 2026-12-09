@@ -1,0 +1,14 @@
+{
+  "name": "whos-there",
+  "description": "See what your AI coding agent is asking to do.",
+  "owner": {
+    "name": "whos-there contributors"
+  },
+  "plugins": [
+    {
+      "name": "whos-there",
+      "source": "./",
+      "description": "An owl that shows, in plain pictures, what your AI coding agent is doing and asking permission for."
+    }
+  ]
+}

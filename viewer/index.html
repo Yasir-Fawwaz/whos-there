@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whos-there</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='36' rx='22' ry='24' fill='%238a6a4f'/%3E%3Ccircle cx='23' cy='30' r='9' fill='%23fff'/%3E%3Ccircle cx='41' cy='30' r='9' fill='%23fff'/%3E%3Ccircle cx='23' cy='31' r='4' fill='%23222'/%3E%3Ccircle cx='41' cy='31' r='4' fill='%23222'/%3E%3Cpath d='M32 35l-4 5 4 6 4-6z' fill='%23f0a33a'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f3ee; --card: #fffdf9; --ink: #2b2620; --muted: #7d7468; --line: #e6dfd4;
+    --owl: #8a6a4f; --owl-dark: #6e533d; --belly: #e9d8bf; --face: #f4e9d8; --beak: #f0a33a;
+    --prop: #c9b9a3; --prop-dark: #9c8b75; --paper: #ffffff; --term: #23262e;
+    --agent: #7a8b99; --calm: #4f9d7a; --warn: #e0a030; --danger: #d9534f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17161a; --card: #211f25; --ink: #eeeae4; --muted: #a39d94; --line: #34313a;
+      --belly: #d9c6aa; --face: #eadcc6; --prop: #5e5649; --prop-dark: #857a69; --paper: #f2efe9; --term: #0f1014;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; align-items: flex-start; justify-content: center; padding: 18px;
+  }
+  .card {
+    width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 20px; overflow: hidden; box-shadow: 0 6px 30px rgba(0,0,0,.06);
+    transition: box-shadow .3s, border-color .3s;
+  }
+  body[data-level="warn"] .card { border-color: var(--warn); }
+  body[data-level="danger"] .card { border-color: var(--danger); }
+  body[data-phase="ask"] .card { animation: pulse 1.4s ease-in-out infinite; }
+  body[data-phase="ask"][data-level="danger"] .card { --pulse: rgba(217,83,79,.35); }
+  body[data-phase="ask"][data-level="warn"] .card { --pulse: rgba(224,160,48,.35); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 var(--pulse, rgba(79,157,122,.3)); } 50% { box-shadow: 0 0 0 8px transparent; } }
+
+  header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header .brand { font-weight: 650; letter-spacing: .2px; }
+  header .project { color: var(--muted); font-size: 13px; margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .conn { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .conn.on { background: var(--calm); }
+  header button {
+    border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px;
+    padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer;
+  }
+
+  .stage { display: block; width: 100%; height: auto; }
+  .caption { padding: 4px 18px 14px; text-align: center; min-height: 86px; }
+  .caption .pill {
+    display: inline-block; font-size: 11px; font-weight: 650; letter-spacing: .6px; text-transform: uppercase;
+    padding: 2px 9px; border-radius: 999px; background: var(--line); color: var(--muted); margin-bottom: 6px;
+  }
+  body[data-phase="ask"] .pill { background: var(--agent); color: #fff; }
+  body[data-phase="ask"][data-level="danger"] .pill { background: var(--danger); }
+  .caption h1 { font-size: 19px; margin: 0 0 4px; font-weight: 650; }
+  .caption .target {
+    font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted);
+    word-break: break-all; display: block;
+  }
+  .history { list-style: none; margin: 0; padding: 8px 12px 12px; border-top: 1px solid var(--line); max-height: 190px; overflow: auto; }
+  .history li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; padding: 3px 4px; color: var(--muted); }
+  .history li b { color: var(--ink); font-weight: 550; }
+  .history .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; transform: translateY(-1px); }
+  .history time { margin-left: auto; font-variant-numeric: tabular-nums; flex: none; }
+  .history .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 10px; }
+  body.clean header, body.clean .history { display: none; }
+  body.clean { padding: 0; background: var(--card); }
+  body.clean .card { border: 0; border-radius: 0; box-shadow: none; max-width: none; animation: none; }
+
+  /* ---------- owl ---------- */
+  svg * { transform-box: fill-box; }
+  .scarf { fill: var(--agent); transition: fill .4s; }
+  .scarf-dark { fill: var(--agent); filter: brightness(.8); }
+  #owl { transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.012,.988); } }
+  .lid { transform-origin: 50% 0%; transform: scaleY(0); animation: blink 4.6s infinite; }
+  @keyframes blink { 0%,92%,100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+  .pupils { transition: transform .3s; }
+  .wing-r { transform-origin: 15% 10%; }
+  .wing-l { transform-origin: 85% 10%; }
+  .prop, .bubble, .zzz, .knocks, .sparkle { display: none; }
+
+  body[data-scene="knock"] .prop-knock,
+  body[data-scene="read"] .prop-doc, body[data-scene="read"] .prop-read,
+  body[data-scene="write"] .prop-doc, body[data-scene="write"] .prop-write,
+  body[data-scene="create"] .prop-create,
+  body[data-scene="delete"] .prop-delete,
+  body[data-scene="command"] .prop-command,
+  body[data-scene="web"] .prop-web,
+  body[data-scene="tool"] .prop-tool,
+  body[data-scene="search"] .prop-search,
+  body[data-scene="agent"] .prop-agent,
+  body[data-scene="other"] .prop-other,
+  body[data-scene="done"] .prop-done,
+  body[data-scene="hello"] .prop-hello { display: inline; }
+  body[data-phase="ask"] .bubble { display: inline; }
+  body[data-scene="idle"] .zzz { display: inline; }
+
+  /* knock: wing taps the door, door shudders */
+  body[data-scene="knock"] .wing-r { animation: knock 1.1s ease-in-out infinite; }
+  body[data-scene="knock"] .door { animation: shudder 1.1s ease-in-out infinite; transform-origin: 0% 100%; }
+  body[data-scene="knock"] .knocks { display: inline; animation: fadeknock 1.1s infinite; }
+  @keyframes knock { 0%,100% { transform: rotate(0); } 20%,40% { transform: rotate(-58deg); } 30%,50% { transform: rotate(-48deg); } 60% { transform: rotate(0); } }
+  @keyframes shudder { 0%,25%,45%,100% { transform: translateX(0); } 30%,50% { transform: translateX(2px); } }
+  @keyframes fadeknock { 0%,15% { opacity: 0; } 30%,55% { opacity: 1; } 80%,100% { opacity: 0; } }
+  body[data-scene="knock"] .pupils { transform: translateX(5px); }
+
+  /* read: eyes scan the page */
+  body[data-scene="read"] .pupils { animation: scan 2.2s ease-in-out infinite; }
+  @keyframes scan { 0%,100% { transform: translate(2px,1px); } 50% { transform: translate(7px,3px); } }
+  body[data-scene="read"] .readline { animation: highlight 2.2s steps(1) infinite; }
+  @keyframes highlight { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+
+  /* write: pencil scribbles */
+  body[data-scene="write"] .pencil { animation: scribble .7s ease-in-out infinite alternate; }
+  @keyframes scribble { from { transform: translate(-14px, 0) rotate(-4deg); } to { transform: translate(10px, 6px) rotate(4deg); } }
+  body[data-scene="write"] .pupils { transform: translate(6px,4px); }
+  body[data-scene="write"] .wing-r { animation: flap 1.4s ease-in-out infinite; }
+
+  /* create: a new page pops in with sparkles */
+  body[data-scene="create"] .newdoc { animation: pop 2s cubic-bezier(.3,1.6,.5,1) infinite; transform-origin: 50% 100%; }
+  body[data-scene="create"] .sparkle { display: inline; animation: twinkle 2s ease-in-out infinite; transform-origin: 50% 50%; }
+  body[data-scene="create"] .sparkle.s2 { animation-delay: .4s; } body[data-scene="create"] .sparkle.s3 { animation-delay: .8s; }
+  @keyframes pop { 0% { transform: scale(0); } 25%,85% { transform: scale(1); } 100% { transform: scale(1); } }
+  @keyframes twinkle { 0%,100% { transform: scale(0); opacity: 0; } 40% { transform: scale(1); opacity: 1; } }
+  body[data-scene="create"] .pupils { transform: translate(5px,-2px); }
+
+  /* delete: page drops into the bin, owl is alarmed */
+  body[data-scene="delete"] .lid-bin { animation: binlid 2s ease-in-out infinite; transform-origin: 0% 100%; }
+  body[data-scene="delete"] .falling { animation: fall 2s ease-in infinite; }
+  @keyframes binlid { 0%,15%,75%,100% { transform: rotate(0); } 25%,65% { transform: rotate(-35deg); } }
+  @keyframes fall { 0%,20% { transform: translateY(-40px) rotate(-10deg); opacity: 1; } 60% { transform: translateY(38px) rotate(8deg); opacity: 1; } 61%,100% { opacity: 0; transform: translateY(38px); } }
+  body[data-scene="delete"] .pupil { transform: scale(.55); transform-origin: 50% 50%; }
+  body[data-scene="delete"] .pupils { transform: translateX(6px); }
+  body[data-scene="delete"] #owl { animation: shiver .18s linear infinite; }
+  @keyframes shiver { 0%,100% { transform: translateX(0); } 50% { transform: translateX(1px); } }
+
+  /* command: terminal types */
+  body[data-scene="command"] .typed { animation: type 2.4s steps(14) infinite; }
+  body[data-scene="command"] .cursor { animation: cur 1s steps(1) infinite; }
+  @keyframes type { 0% { width: 0; } 70%,100% { width: 70px; } }
+  @keyframes cur { 50% { opacity: 0; } }
+  body[data-scene="command"] .wing-r { animation: flap .5s ease-in-out infinite; }
+  @keyframes flap { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
+  body[data-scene="command"] .pupils { transform: translate(6px,3px); }
+
+  /* web: globe spins */
+  body[data-scene="web"] .meridian { animation: spin 2.4s linear infinite; transform-origin: 50% 50%; }
+  body[data-scene="web"] .meridian.m2 { animation-delay: -1.2s; }
+  @keyframes spin { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(-1); } }
+  body[data-scene="web"] .pupils { transform: translate(5px,-3px); }
+
+  /* tool: plug connects */
+  body[data-scene="tool"] .plug { animation: plug 1.8s ease-in-out infinite; }
+  @keyframes plug { 0%,100% { transform: translateX(-16px); } 45%,70% { transform: translateX(0); } }
+  body[data-scene="tool"] .spark { animation: twinkle 1.8s infinite; transform-origin: 50% 50%; }
+
+  /* search: magnifier circles */
+  body[data-scene="search"] .glass { animation: orbit 2.4s linear infinite; transform-origin: 50% 50%; }
+  @keyframes orbit { 0% { transform: translate(0,0); } 25% { transform: translate(14px,-8px); } 50% { transform: translate(24px,6px); } 75% { transform: translate(8px,14px); } 100% { transform: translate(0,0); } }
+  body[data-scene="search"] .pupils { animation: scan 1.2s ease-in-out infinite; }
+
+  /* agent: little helpers pop up */
+  body[data-scene="agent"] .owlet { animation: hop 1.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  body[data-scene="agent"] .owlet.o2 { animation-delay: .2s; } body[data-scene="agent"] .owlet.o3 { animation-delay: .4s; }
+  @keyframes hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-12px); } }
+
+  /* other / thinking */
+  body[data-scene="other"] .gear { animation: rot 3s linear infinite; transform-origin: 50% 50%; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* done */
+  body[data-scene="done"] .check { animation: pop .6s cubic-bezier(.3,1.6,.5,1) both; transform-origin: 50% 50%; }
+  body[data-scene="done"] .wing-r { animation: thumbs .6s ease-out both; }
+  @keyframes thumbs { to { transform: rotate(-40deg); } }
+
+  /* hello */
+  body[data-scene="hello"] .wing-r { animation: wave .8s ease-in-out infinite; }
+  @keyframes wave { 0%,100% { transform: rotate(-30deg); } 50% { transform: rotate(-62deg); } }
+
+  /* idle: sleepy */
+  body[data-scene="idle"] .lid { animation: none; transform: scaleY(.65); }
+  body[data-scene="idle"] #owl { animation: breathe 5s ease-in-out infinite; }
+  body[data-scene="idle"] .z { animation: zz 3s ease-in-out infinite; opacity: 0; }
+  body[data-scene="idle"] .z2 { animation-delay: 1s; } body[data-scene="idle"] .z3 { animation-delay: 2s; }
+  @keyframes zz { 0% { opacity: 0; transform: translate(0,0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(14px,-22px); } }
+
+  /* asking: little bounce and a question bubble */
+  body[data-phase="ask"] .bubble { animation: bob 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes bob { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.05); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+  }
+</style>
+</head>
+<body data-scene="hello" data-phase="start" data-level="calm">
+<main class="card">
+  <header>
+    <span class="conn" id="conn" title="connection"></span>
+    <span class="brand">whos-there</span>
+    <span class="project" id="project"></span>
+    <button id="sound" type="button" aria-pressed="false" title="Play a knock sound when an agent asks">🔇 sound</button>
+  </header>
+
+  <svg class="stage" viewBox="0 0 360 250" role="img" aria-labelledby="title">
+    <!-- ground -->
+    <ellipse cx="180" cy="232" rx="160" ry="8" fill="var(--line)"/>
+
+    <!-- ===== props (right side) ===== -->
+    <!-- knock: a door with a folder sign -->
+    <g class="prop prop-knock">
+      <g class="door">
+        <rect x="236" y="70" width="86" height="160" rx="6" fill="var(--prop)"/>
+        <rect x="246" y="82" width="66" height="62" rx="4" fill="none" stroke="var(--prop-dark)" stroke-width="3"/>
+        <rect x="246" y="154" width="66" height="64" rx="4" fill="none" stroke="var(--prop-dark)" stroke-width="3"/>
+        <circle cx="306" cy="152" r="5" fill="var(--beak)"/>
+        <path d="M262 100h14l5 6h17a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-36a3 3 0 0 1-3-3v-28a3 3 0 0 1 3-3z" fill="var(--warn)"/>
+      </g>
+      <g class="knocks" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700" font-size="13" fill="var(--ink)">
+        <text x="188" y="104">knock</text>
+        <text x="194" y="122">knock</text>
+      </g>
+    </g>
+
+    <!-- document (read / write) -->
+    <g class="prop prop-doc">
+      <rect x="246" y="92" width="76" height="98" rx="6" fill="var(--paper)" stroke="var(--prop-dark)" stroke-width="2"/>
+      <path d="M302 92v16h20" fill="none" stroke="var(--prop-dark)" stroke-width="2"/>
+      <g stroke="var(--prop-dark)" stroke-width="4" stroke-linecap="round">
+        <line x1="258" y1="122" x2="308" y2="122"/>
+        <line class="readline" x1="258" y1="136" x2="300" y2="136" stroke="var(--agent)"/>
+        <line x1="258" y1="150" x2="310" y2="150"/>
+        <line x1="258" y1="164" x2="292" y2="164"/>
+      </g>
+    </g>
+    <g class="prop prop-read"></g>
+    <g class="prop prop-write">
+      <g class="pencil">
+        <rect x="286" y="150" width="14" height="52" rx="2" fill="var(--warn)" transform="rotate(35 293 176)" style="transform-box: view-box"/>
+        <path d="M268 194l4 14 10-8z" fill="var(--prop-dark)"/>
+      </g>
+    </g>
+
+    <!-- create -->
+    <g class="prop prop-create">
+      <g class="newdoc">
+        <rect x="246" y="92" width="76" height="98" rx="6" fill="var(--paper)" stroke="var(--calm)" stroke-width="2.5"/>
+        <path d="M284 122v40M264 142h40" stroke="var(--calm)" stroke-width="6" stroke-linecap="round"/>
+      </g>
+      <path class="sparkle s1" d="M240 80l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="var(--warn)"/>
+      <path class="sparkle s2" d="M330 100l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--warn)"/>
+      <path class="sparkle s3" d="M318 200l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="var(--warn)"/>
+    </g>
+
+    <!-- delete: a bin -->
+    <g class="prop prop-delete">
+      <g class="falling">
+        <rect x="262" y="96" width="42" height="52" rx="4" fill="var(--paper)" stroke="var(--prop-dark)" stroke-width="2"/>
+        <line x1="270" y1="112" x2="296" y2="112" stroke="var(--prop-dark)" stroke-width="3"/>
+        <line x1="270" y1="124" x2="292" y2="124" stroke="var(--prop-dark)" stroke-width="3"/>
+      </g>
+      <path d="M248 162h72l-8 68h-56z" fill="var(--danger)"/>
+      <g stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round">
+        <line x1="270" y1="176" x2="272" y2="218"/><line x1="284" y1="176" x2="284" y2="218"/><line x1="298" y1="176" x2="296" y2="218"/>
+      </g>
+      <g class="lid-bin">
+        <rect x="242" y="150" width="84" height="12" rx="4" fill="var(--danger)" style="filter:brightness(.85)"/>
+        <rect x="274" y="142" width="20" height="10" rx="3" fill="var(--danger)" style="filter:brightness(.85)"/>
+      </g>
+    </g>
+
+    <!-- command: terminal -->
+    <g class="prop prop-command">
+      <rect x="226" y="96" width="120" height="92" rx="10" fill="var(--term)"/>
+      <circle cx="240" cy="108" r="3.5" fill="#ff5f57"/><circle cx="251" cy="108" r="3.5" fill="#febc2e"/><circle cx="262" cy="108" r="3.5" fill="#28c840"/>
+      <text x="238" y="136" font-family="ui-monospace, Menlo, monospace" font-size="15" font-weight="700" fill="#9be39b">&gt;</text>
+      <svg x="252" y="124" width="70" height="18" overflow="hidden"><rect class="typed" x="0" y="4" width="70" height="8" rx="3" fill="#cfd5df"/></svg>
+      <rect class="cursor" x="324" y="126" width="8" height="14" fill="#cfd5df"/>
+      <rect x="238" y="152" width="50" height="7" rx="3" fill="#6b7280"/>
+      <rect x="238" y="166" width="78" height="7" rx="3" fill="#6b7280"/>
+    </g>
+
+    <!-- web: globe -->
+    <g class="prop prop-web">
+      <circle cx="284" cy="146" r="50" fill="var(--paper)" stroke="var(--agent)" stroke-width="4"/>
+      <ellipse class="meridian" cx="284" cy="146" rx="24" ry="50" fill="none" stroke="var(--agent)" stroke-width="3"/>
+      <ellipse class="meridian m2" cx="284" cy="146" rx="24" ry="50" fill="none" stroke="var(--agent)" stroke-width="3" opacity=".5"/>
+      <line x1="234" y1="146" x2="334" y2="146" stroke="var(--agent)" stroke-width="3"/>
+      <path d="M242 122h84M242 170h84" stroke="var(--agent)" stroke-width="2.5" opacity=".6"/>
+    </g>
+
+    <!-- tool: plug + socket -->
+    <g class="prop prop-tool">
+      <rect x="296" y="112" width="44" height="72" rx="10" fill="var(--prop)"/>
+      <rect x="306" y="134" width="6" height="12" rx="2" fill="var(--prop-dark)"/><rect x="324" y="134" width="6" height="12" rx="2" fill="var(--prop-dark)"/>
+      <g class="plug">
+        <rect x="244" y="126" width="40" height="44" rx="8" fill="var(--agent)"/>
+        <rect x="284" y="134" width="12" height="6" rx="2" fill="var(--prop-dark)"/><rect x="284" y="156" width="12" height="6" rx="2" fill="var(--prop-dark)"/>
+        <path d="M244 148c-14 0-14 30-30 34" fill="none" stroke="var(--agent)" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <path class="spark" d="M298 96l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--warn)"/>
+    </g>
+
+    <!-- search: magnifier -->
+    <g class="prop prop-search">
+      <g class="glass">
+        <circle cx="270" cy="130" r="30" fill="var(--paper)" fill-opacity=".6" stroke="var(--agent)" stroke-width="7"/>
+        <line x1="292" y1="152" x2="318" y2="180" stroke="var(--agent)" stroke-width="10" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- agent: little helper owls -->
+    <g class="prop prop-agent">
+      <g class="owlet o1"><ellipse cx="248" cy="208" rx="16" ry="20" fill="var(--owl)"/><circle cx="242" cy="202" r="6" fill="#fff"/><circle cx="254" cy="202" r="6" fill="#fff"/><circle cx="243" cy="203" r="2.6" fill="#222"/><circle cx="255" cy="203" r="2.6" fill="#222"/><rect x="234" y="214" width="28" height="5" rx="2" class="scarf"/></g>
+      <g class="owlet o2"><ellipse cx="290" cy="208" rx="16" ry="20" fill="var(--owl)"/><circle cx="284" cy="202" r="6" fill="#fff"/><circle cx="296" cy="202" r="6" fill="#fff"/><circle cx="285" cy="203" r="2.6" fill="#222"/><circle cx="297" cy="203" r="2.6" fill="#222"/><rect x="276" y="214" width="28" height="5" rx="2" class="scarf"/></g>
+      <g class="owlet o3"><ellipse cx="332" cy="208" rx="16" ry="20" fill="var(--owl)"/><circle cx="326" cy="202" r="6" fill="#fff"/><circle cx="338" cy="202" r="6" fill="#fff"/><circle cx="327" cy="203" r="2.6" fill="#222"/><circle cx="339" cy="203" r="2.6" fill="#222"/><rect x="318" y="214" width="28" height="5" rx="2" class="scarf"/></g>
+    </g>
+
+    <!-- other: gear -->
+    <g class="prop prop-other">
+      <g class="gear">
+        <circle cx="284" cy="146" r="34" fill="none" stroke="var(--prop-dark)" stroke-width="16" stroke-dasharray="13 9"/>
+        <circle cx="284" cy="146" r="26" fill="var(--prop)"/>
+        <circle cx="284" cy="146" r="10" fill="var(--card)"/>
+      </g>
+    </g>
+
+    <!-- done -->
+    <g class="prop prop-done">
+      <g class="check"><circle cx="284" cy="140" r="40" fill="var(--calm)"/><path d="M266 140l12 13 24-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>
+    </g>
+
+    <!-- hello -->
+    <g class="prop prop-hello" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700">
+      <text x="236" y="120" font-size="26" fill="var(--ink)">hoo!</text>
+      <text x="236" y="146" font-size="14" fill="var(--muted)">watching for</text>
+      <text x="236" y="164" font-size="14" fill="var(--muted)">knocks…</text>
+    </g>
+
+    <!-- ===== the owl ===== -->
+    <g id="owl">
+      <ellipse cx="120" cy="230" rx="52" ry="6" fill="#000" opacity=".08"/>
+      <!-- ear tufts -->
+      <path d="M72 78l-6-30 28 20z" fill="var(--owl-dark)"/>
+      <path d="M168 78l6-30-28 20z" fill="var(--owl-dark)"/>
+      <!-- body -->
+      <path d="M120 58c44 0 66 34 66 82 0 52-26 88-66 88s-66-36-66-88c0-48 22-82 66-82z" fill="var(--owl)"/>
+      <!-- belly -->
+      <ellipse cx="120" cy="178" rx="40" ry="44" fill="var(--belly)"/>
+      <g fill="none" stroke="var(--owl)" stroke-width="2.5" stroke-linecap="round" opacity=".55">
+        <path d="M100 160q6 6 12 0M126 160q6 6 12 0M112 176q6 6 12 0M100 192q6 6 12 0M126 192q6 6 12 0M112 208q6 6 12 0"/>
+      </g>
+      <!-- wings -->
+      <path class="wing-l" d="M60 128c-14 18-14 56 4 78 8-18 10-54-4-78z" fill="var(--owl-dark)"/>
+      <path class="wing-r" d="M180 128c14 18 14 56-4 78-8-18-10-54 4-78z" fill="var(--owl-dark)"/>
+      <!-- face -->
+      <circle cx="96" cy="112" r="30" fill="var(--face)"/>
+      <circle cx="144" cy="112" r="30" fill="var(--face)"/>
+      <circle cx="96" cy="112" r="21" fill="#fff"/>
+      <circle cx="144" cy="112" r="21" fill="#fff"/>
+      <g class="pupils" style="transform: translate(3px,1px)">
+        <g class="pupil"><circle cx="96" cy="112" r="10" fill="#1f1b16"/><circle cx="99" cy="108" r="3" fill="#fff"/></g>
+        <g class="pupil"><circle cx="144" cy="112" r="10" fill="#1f1b16"/><circle cx="147" cy="108" r="3" fill="#fff"/></g>
+      </g>
+      <ellipse class="lid" cx="96" cy="112" rx="22" ry="22" fill="var(--owl)"/>
+      <ellipse class="lid" cx="144" cy="112" rx="22" ry="22" fill="var(--owl)"/>
+      <!-- beak -->
+      <path d="M120 122l-9 11 9 14 9-14z" fill="var(--beak)"/>
+      <!-- scarf in the agent's colour -->
+      <path class="scarf" d="M70 148c30 14 70 14 100 0l3 13c-34 16-72 16-106 0z"/>
+      <path class="scarf-dark" d="M146 160l16 48-14 3-12-44z"/>
+      <!-- feet -->
+      <g fill="var(--beak)"><path d="M98 224h18l-3 6h-12z"/><path d="M124 224h18l-3 6h-12z"/></g>
+    </g>
+
+    <!-- question bubble when the agent is asking -->
+    <g class="bubble">
+      <path d="M172 20h44a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-24l-14 12 3-12h-9a12 12 0 0 1-12-12v-22a12 12 0 0 1 12-12z" fill="var(--card)" stroke="var(--agent)" stroke-width="3"/>
+      <text x="194" y="53" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="800" font-size="26" fill="var(--agent)">?</text>
+    </g>
+
+    <!-- sleeping -->
+    <g class="zzz" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="800" fill="var(--muted)">
+      <text class="z z1" x="176" y="70" font-size="14">z</text>
+      <text class="z z2" x="186" y="56" font-size="18">z</text>
+      <text class="z z3" x="198" y="40" font-size="22">z</text>
+    </g>
+  </svg>
+
+  <section class="caption" aria-live="polite">
+    <span class="pill" id="pill">ready</span>
+    <h1 id="title">Waiting for an agent</h1>
+    <span class="target" id="target">Start a session and the owl will show what it asks for.</span>
+  </section>
+
+  <ul class="history" id="history"><li class="empty">Nothing yet.</li></ul>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // Colours are a theme, not a logo: any agent name works, unknown names get a stable colour.
+  const AGENTS = {
+    claude:   { name: 'Claude',   color: '#d97a4a' },
+    codex:    { name: 'Codex',    color: '#3ba776' },
+    gpt:      { name: 'GPT',      color: '#3ba776' },
+    gemini:   { name: 'Gemini',   color: '#4c8bf5' },
+    cursor:   { name: 'Cursor',   color: '#6f6f7a' },
+    copilot:  { name: 'Copilot',  color: '#8a5cf6' },
+    opencode: { name: 'OpenCode', color: '#e0a030' },
+    aider:    { name: 'Aider',    color: '#14b8a6' },
+  };
+  const FALLBACK = ['#d1608a', '#5a9bd4', '#c58b2b', '#6aa84f', '#9b6bd6', '#2aa198'];
+
+  function agentInfo(id) {
+    const key = String(id || 'agent').toLowerCase();
+    if (AGENTS[key]) return AGENTS[key];
+    let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const name = key === 'agent' ? 'Your agent' : key.charAt(0).toUpperCase() + key.slice(1);
+    return { name, color: FALLBACK[h % FALLBACK.length] };
+  }
+
+  // [asks to …, is …]
+  const VERBS = {
+    read:    ['read a file', 'reading a file'],
+    search:  ['search your files', 'searching your files'],
+    write:   ['edit a file', 'editing a file'],
+    create:  ['create a new file', 'creating a new file'],
+    delete:  ['delete something', 'deleting something'],
+    command: ['run a command', 'running a command'],
+    web:     ['go on the internet', 'browsing the internet'],
+    tool:    ['use a connected app', 'using a connected app'],
+    agent:   ['start a helper agent', 'working with a helper agent'],
+    other:   ['do something', 'working'],
+  };
+  const LEVEL = { delete: 'danger', command: 'warn', web: 'warn' };
+
+  const $ = (id) => document.getElementById(id);
+  const body = document.body;
+  const params = new URLSearchParams(location.search);
+  if (params.has('clean')) body.classList.add('clean');
+
+  let soundOn = false;
+  let audio;
+  $('sound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    $('sound').textContent = soundOn ? '🔊 sound' : '🔇 sound';
+    $('sound').setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); knockSound(); }
+  });
+  function knockSound() {
+    if (!soundOn || !audio) return;
+    [0, 0.16].forEach((t) => {
+      const o = audio.createOscillator(); const g = audio.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(150, audio.currentTime + t);
+      o.frequency.exponentialRampToValueAtTime(60, audio.currentTime + t + 0.09);
+      g.gain.setValueAtTime(0.5, audio.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + t + 0.12);
+      o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.13);
+    });
+  }
+
+  function describe(e) {
+    const who = agentInfo(e.agent).name;
+    const [ask, doing] = VERBS[e.kind] || VERBS.other;
+    if (e.phase === 'start') return { pill: 'connected', title: `${who} started a session`, scene: 'hello' };
+    if (e.phase === 'idle') return { pill: 'idle', title: `${who} is waiting for you`, scene: 'idle' };
+    if (e.phase === 'post') return { pill: 'done', title: `${who} finished`, scene: 'done' };
+    if (e.outside) {
+      return e.phase === 'ask'
+        ? { pill: 'needs your ok', title: `${who} is knocking on a folder outside your project`, scene: 'knock' }
+        : { pill: 'outside project', title: `${who} is ${doing} outside your project`, scene: 'knock' };
+    }
+    return e.phase === 'ask'
+      ? { pill: 'needs your ok', title: `${who} wants to ${ask}`, scene: e.kind }
+      : { pill: 'working', title: `${who} is ${doing}`, scene: e.kind };
+  }
+
+  let lastAsk = 0;
+  function show(e, { record = true } = {}) {
+    const d = describe(e);
+    const info = agentInfo(e.agent);
+    document.documentElement.style.setProperty('--agent', info.color);
+    body.dataset.scene = d.scene;
+    body.dataset.phase = e.phase;
+    body.dataset.level = e.outside ? 'warn' : (e.phase === 'ask' || e.phase === 'pre') ? (LEVEL[e.kind] || 'calm') : 'calm';
+    $('pill').textContent = d.pill;
+    $('title').textContent = d.title;
+    $('target').textContent = e.target || '';
+    if (e.project) $('project').textContent = e.project;
+    document.title = e.phase === 'ask' ? `❓ ${d.title}` : 'whos-there';
+    if (e.phase === 'ask' && Date.now() - lastAsk > 800) { lastAsk = Date.now(); knockSound(); }
+    if (record && e.phase !== 'post') addHistory(e, d, info);
+  }
+
+  function addHistory(e, d, info) {
+    const list = $('history');
+    const empty = list.querySelector('.empty'); if (empty) empty.remove();
+    const li = document.createElement('li');
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = info.color;
+    const t = document.createElement('span'); t.className = 't';
+    const b = document.createElement('b'); b.textContent = d.title;
+    t.append(b, e.target ? ' · ' + e.target : '');
+    const time = document.createElement('time');
+    time.textContent = new Date(e.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    li.append(dot, t, time);
+    list.prepend(li);
+    while (list.children.length > 30) list.lastChild.remove();
+  }
+
+  // Fixed scene for screenshots: ?scene=delete&phase=ask&agent=claude&target=...
+  if (params.has('scene')) {
+    const kind = params.get('scene');
+    const fixedPhase = { idle: 'idle', done: 'post', hello: 'start' }[kind];
+    show({
+      agent: params.get('agent') || 'claude', phase: fixedPhase || params.get('phase') || 'ask',
+      kind: kind === 'knock' ? (params.get('kind') || 'read') : kind,
+      outside: kind === 'knock', target: params.get('target') || '', project: params.get('project') || '',
+    }, { record: false });
+    return;
+  }
+
+  // Offline demo (works from a plain file or a static host): ?demo
+  const DEMO = [
+    { phase: 'start' },
+    { phase: 'pre', kind: 'read', target: 'src/app.js' },
+    { phase: 'ask', kind: 'write', target: 'src/app.js' },
+    { phase: 'ask', kind: 'read', target: '~/Documents/notes.txt', outside: true },
+    { phase: 'ask', kind: 'command', target: 'npm test' },
+    { phase: 'ask', kind: 'web', target: 'docs.example.com' },
+    { phase: 'ask', kind: 'create', target: 'src/new-feature.js' },
+    { phase: 'ask', kind: 'tool', target: 'calendar › create_event' },
+    { phase: 'pre', kind: 'search', target: 'TODO' },
+    { phase: 'pre', kind: 'agent', target: 'Explore the codebase' },
+    { phase: 'ask', kind: 'delete', target: 'rm -rf build/' },
+    { phase: 'post', kind: 'delete' },
+    { phase: 'idle' },
+  ];
+  function runDemo() {
+    $('conn').classList.add('on');
+    const agents = (params.get('agents') || 'claude,codex,gemini').split(',');
+    let i = 0;
+    const step = () => {
+      const s = DEMO[i % DEMO.length];
+      show({ agent: agents[Math.floor(i / 3) % agents.length], kind: 'other', target: '', project: 'demo-project', at: Date.now(), ...s });
+      i++;
+    };
+    step(); setInterval(step, Number(params.get('delay')) || 3000);
+  }
+  if (params.has('demo') || location.protocol === 'file:') { runDemo(); return; }
+
+  // Live mode
+  const source = new EventSource('/events');
+  source.onopen = () => $('conn').classList.add('on');
+  source.onerror = () => $('conn').classList.remove('on');
+  source.addEventListener('history', (m) => {
+    try { JSON.parse(m.data).forEach((e) => show(e)); } catch (_) {}
+  });
+  source.onmessage = (m) => { try { show(JSON.parse(m.data)); } catch (_) {} };
+})();
+</script>
+</body>
+</html>

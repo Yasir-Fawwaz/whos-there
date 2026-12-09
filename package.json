@@ -1,0 +1,15 @@
+{
+  "name": "whos-there",
+  "version": "0.1.0",
+  "description": "An owl that shows, in plain pictures, what your AI coding agent is doing and asking permission for.",
+  "license": "MIT",
+  "bin": { "whos-there": "cli/whos-there.js" },
+  "files": ["cli", "lib", "viewer", "hooks", "skills", ".claude-plugin"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node cli/whos-there.js demo",
+    "start": "node cli/whos-there.js serve"
+  },
+  "keywords": ["claude-code", "hooks", "permissions", "ai-agents", "visualizer", "owl"]
+}

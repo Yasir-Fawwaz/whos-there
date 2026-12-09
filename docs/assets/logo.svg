@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="15 30 210 210" width="512" height="512">
+<rect x="15" y="30" width="210" height="210" fill="#f6f3ee"/>
+<g transform="translate(0,4)">
+      <ellipse cx="120" cy="230" rx="52" ry="6" fill="#000" opacity=".08"/>
+      <!-- ear tufts -->
+      <path d="M72 78l-6-30 28 20z" fill="#6e533d"/>
+      <path d="M168 78l6-30-28 20z" fill="#6e533d"/>
+      <!-- body -->
+      <path d="M120 58c44 0 66 34 66 82 0 52-26 88-66 88s-66-36-66-88c0-48 22-82 66-82z" fill="#8a6a4f"/>
+      <!-- belly -->
+      <ellipse cx="120" cy="178" rx="40" ry="44" fill="#e9d8bf"/>
+      <g fill="none" stroke="#8a6a4f" stroke-width="2.5" stroke-linecap="round" opacity=".55">
+        <path d="M100 160q6 6 12 0M126 160q6 6 12 0M112 176q6 6 12 0M100 192q6 6 12 0M126 192q6 6 12 0M112 208q6 6 12 0"/>
+      </g>
+      <!-- wings -->
+      <path class="wing-l" d="M60 128c-14 18-14 56 4 78 8-18 10-54-4-78z" fill="#6e533d"/>
+      <path class="wing-r" d="M180 128c14 18 14 56-4 78-8-18-10-54 4-78z" fill="#6e533d"/>
+      <!-- face -->
+      <circle cx="96" cy="112" r="30" fill="#f4e9d8"/>
+      <circle cx="144" cy="112" r="30" fill="#f4e9d8"/>
+      <circle cx="96" cy="112" r="21" fill="#fff"/>
+      <circle cx="144" cy="112" r="21" fill="#fff"/>
+      <g class="pupils" transform="translate(3px,1px)">
+        <g class="pupil"><circle cx="96" cy="112" r="10" fill="#1f1b16"/><circle cx="99" cy="108" r="3" fill="#fff"/></g>
+        <g class="pupil"><circle cx="144" cy="112" r="10" fill="#1f1b16"/><circle cx="147" cy="108" r="3" fill="#fff"/></g>
+      </g>
+      
+      
+      <!-- beak -->
+      <path d="M120 122l-9 11 9 14 9-14z" fill="#f0a33a"/>
+      <!-- scarf in the agent's colour -->
+      <path fill="#d97a4a" d="M70 148c30 14 70 14 100 0l3 13c-34 16-72 16-106 0z"/>
+      <path fill="#b8613a" d="M146 160l16 48-14 3-12-44z"/>
+      <!-- feet -->
+      <g fill="#f0a33a"><path d="M98 224h18l-3 6h-12z"/><path d="M124 224h18l-3 6h-12z"/></g></g></svg>

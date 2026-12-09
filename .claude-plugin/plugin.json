@@ -1,0 +1,16 @@
+{
+  "name": "whos-there",
+  "version": "0.1.0",
+  "description": "An owl that shows, in plain pictures, what your AI coding agent is doing and asking permission for.",
+  "license": "MIT",
+  "keywords": [
+    "permissions",
+    "hooks",
+    "visualizer",
+    "accessibility",
+    "agents"
+  ],
+  "author": {
+    "name": "whos-there contributors"
+  }
+}
