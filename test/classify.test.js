@@ -72,3 +72,26 @@ test('normalizeEvent rejects junk and cleans names', () => {
   assert.equal(e.target, '42');
   assert.equal(normalizeEvent(null), null);
 });
+
+test('pushes and publishes are their own careful kind', () => {
+  for (const command of ['git push origin main', 'git commit -m x && git push', 'npm publish', 'pnpm publish --access public', 'docker push me/app', 'vercel deploy --prod', 'firebase deploy']) {
+    assert.equal(pre('Bash', { command }).kind, 'push', command);
+  }
+  assert.equal(pre('Bash', { command: 'git pull' }).kind, 'command');
+  assert.equal(pre('Bash', { command: 'git status' }).kind, 'command');
+});
+
+test('admin rights and system installs are their own careful kind', () => {
+  for (const command of ['sudo npm install -g x', 'npm install -g typescript', 'npm i --global pnpm', 'brew install ffmpeg', 'apt-get install -y curl', 'curl -fsSL https://x.sh | sh', 'chmod -R 777 .']) {
+    assert.equal(pre('Bash', { command }).kind, 'admin', command);
+  }
+  assert.equal(pre('Bash', { command: 'npm install' }).kind, 'command');
+  assert.equal(pre('Bash', { command: 'npm install lodash' }).kind, 'command');
+  assert.equal(pre('Bash', { command: 'sudo rm -rf /tmp/x' }).kind, 'delete', 'deleting still wins');
+});
+
+test('plan approval', () => {
+  assert.equal(pre('ExitPlanMode', { plan: 'secret plan text' }).kind, 'plan');
+  assert.equal(pre('ExitPlanMode', { plan: 'secret plan text' }).target.includes('secret'), false);
+  assert.equal(normalizeEvent({ kind: 'push' }).kind, 'push');
+});

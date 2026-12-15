@@ -17,12 +17,12 @@ The owl does not care which agent is talking to it. It needs small **events**.
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `agent` | any short name | Picks the scarf colour and the name shown. `claude`, `codex`, `gpt`, `gemini`, `cursor`, `copilot`, `opencode` and `aider` have set colours; other names get a stable colour. |
+| `agent` | any short name | The name shown on the pop-up. `claude`, `codex`, `gpt`, `gemini`, `cursor`, `copilot`, `opencode` and `aider` get their usual spelling. |
 | `phase` | `start` `pre` `ask` `post` `idle` | Session started · working · **asking permission** · finished · waiting for the user |
-| `kind` | `read` `search` `write` `create` `delete` `command` `web` `tool` `agent` `other` | Which scene to play |
+| `kind` | 🟢 `read` `search` `write` `create` `agent` `plan` · 🟠 `command` `web` `tool` `other` · 🔴 `delete` `push` `admin` | Which scene to play, and how careful the user should be (the scarf colour) |
 | `target` | short text | Shown under the title. Keep it short and never include secrets. Max 96 characters. |
 | `outside` | `true` / `false` | `true` plays the knocking scene: the action reaches outside the project |
-| `project` | short text | Shown in the header |
+| `project` | short text | Shown under the pop-up |
 
 ## Three ways to send it
 

@@ -1,0 +1,20 @@
+[
+ "Quick one. Claude wants to read a file.",
+ "Quick one. Claude wants to search your files.",
+ "Quick one. Claude wants to edit a file.",
+ "Quick one. Claude wants to create a new file.",
+ "Quick one. Claude wants to start a helper agent.",
+ "Quick one. Claude has a plan and wants to start.",
+ "Knock knock. Claude wants to run a command. Have a look.",
+ "Knock knock. Claude wants to go online. Have a look.",
+ "Knock knock. Claude wants to go online using a command. Have a look.",
+ "Knock knock. Claude wants to use a connected app. Have a look.",
+ "Knock knock. Claude wants your OK. Have a look.",
+ "Careful! Claude wants to delete files. Please look closely.",
+ "Careful! Claude wants to send your code online. Please look closely.",
+ "Careful! Claude wants to run an admin command. Please look closely.",
+ "Knock knock. Claude wants to open a folder outside your project. Have a look.",
+ "Knock knock. Claude wants to edit a file outside your project. Have a look.",
+ "Knock knock. Claude wants to create a new file outside your project. Have a look.",
+ "Knock knock. Claude wants to search your files outside your project. Have a look."
+]

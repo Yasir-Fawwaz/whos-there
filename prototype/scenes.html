@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permission scenes</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --bg: #ece6df; --ink: #2b211c; --muted: #6d5f56; --panel: #f6f1ea; }
+  body.dark { --bg: #141110; --ink: #f3e9df; --muted: #a8988b; --panel: #1d1917; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 19px; margin: 0 0 4px; }
+  .sub { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .btn { font: inherit; font-size: 13px; border: 1px solid #cbbcae; background: #fff; color: #2b211c; border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  section { margin-top: 26px; }
+  section h2 { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 0 0 2px; }
+  section h2 i { width: 12px; height: 12px; border-radius: 50%; }
+  section p { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(372px, 100%), 1fr)); gap: 14px; }
+  figure { margin: 0; background: var(--panel); border-radius: 14px; padding: 22px 6px 12px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  figcaption { font-size: 12.5px; color: var(--muted); text-align: center; padding: 0 8px; }
+  figcaption b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- pop-up ---------- */
+  .pop { position: relative; display: flex; width: 360px; max-width: 100%; height: 140px; border-radius: 18px; overflow: hidden;
+         background: #fffaf3; color: #2b211c; animation: pop-in .42s cubic-bezier(.2, .9, .3, 1.25) both; }
+  .dark .pop { background: #2a2320; color: #f6ede4; }
+  .pop.leave { animation: pop-out .35s ease-in forwards; }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+  @keyframes pop-out { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+  .pop.green { box-shadow: 0 0 0 1.5px rgba(58, 167, 109, .5), 0 14px 30px -12px rgba(40, 30, 10, .35); }
+  .pop.amber { box-shadow: 0 0 0 1.5px rgba(240, 140, 42, .6), 0 14px 30px -12px rgba(80, 40, 10, .4); }
+  .pop.red { background: #fff0ed; box-shadow: 0 0 0 2px rgba(224, 71, 60, .75), 0 14px 30px -10px rgba(160, 30, 20, .45); }
+  .dark .pop.red { background: #3b1f1d; }
+  .pop.red::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: alarm 1.7s ease-in-out infinite; }
+  @keyframes alarm { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(224, 71, 60, 0); } 50% { box-shadow: inset 0 0 0 3px rgba(224, 71, 60, .45); } }
+
+  .stage { flex: none; width: 140px; height: 140px; background: radial-gradient(circle at 38% 30%, #fff6e8, #f8e0c4); }
+  .dark .stage { background: radial-gradient(circle at 38% 30%, #54443a, #352b26); }
+  .red .stage { background: radial-gradient(circle at 38% 30%, #ffe4df, #f7bdb3); }
+  .dark .red .stage { background: radial-gradient(circle at 38% 30%, #66302b, #41211e); }
+  .scene { display: block; width: 140px; height: 140px; }
+
+  .text { min-width: 0; padding: 14px 30px 14px 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .green .tag { background: #d5f2e0; color: #1f7a4a; }
+  .amber .tag { background: #fde2b8; color: #94540a; }
+  .red .tag { background: #e0473c; color: #fff; }
+  .dark .green .tag { background: rgba(58, 167, 109, .22); color: #8ee0b2; }
+  .dark .amber .tag { background: rgba(242, 163, 58, .2); color: #ffc677; }
+  .agent { color: #8a7768; }
+  .dark .agent { color: #b9a596; }
+  .headline { font-size: 15px; font-weight: 650; line-height: 1.25; }
+  .target { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #8a7768; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dark .target { color: #b9a596; }
+  .red .target { color: #b4372c; }
+  .dark .red .target { color: #ff9d92; }
+  .close { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .45; font-size: 17px; line-height: 24px; cursor: pointer; }
+
+  /* ---------- owl, shared by every scene ---------- */
+  .scarf { fill: var(--scarf); }
+  .shadow { fill: rgba(90, 45, 10, .16); }
+  .dark .shadow { fill: rgba(0, 0, 0, .35); }
+  .scene * { transform-box: view-box; }
+  .sweat { opacity: 0; }
+
+  .owl { transform-origin: 50px 126px; animation: enter .75s cubic-bezier(.3, 1.35, .5, 1) .3s both, hop 3.4s ease-in-out 1.1s infinite; }
+  @keyframes enter { 0% { transform: translateX(-74px) rotate(-10deg); } 70% { transform: translateX(3px) rotate(2deg); } 100% { transform: none; } }
+  @keyframes hop { 0%, 40% { transform: none; } 45% { transform: translateY(-3px); } 50%, 100% { transform: none; } }
+  .head { transform-origin: 50px 88px; animation: tilt 3.4s ease-in-out 1.1s infinite; }
+  @keyframes tilt { 0%, 30% { transform: rotate(4deg); } 40%, 72% { transform: rotate(-9deg) translateY(-1px); } 82%, 100% { transform: rotate(4deg); } }
+  .look { animation: look 3.4s ease-in-out 1.1s infinite; }
+  @keyframes look { 0%, 30% { transform: translate(2.2px, .5px); } 40%, 72% { transform: translate(0, -.6px); } 82%, 100% { transform: translate(2.2px, .5px); } }
+  .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: blink 3.4s linear 1.1s infinite; }
+  @keyframes blink { 0%, 49%, 53.5%, 86%, 91%, 100% { transform: scaleY(0); } 51%, 88.5% { transform: scaleY(1); } }
+  .ends { transform-origin: 60px 96px; animation: sway 3.4s ease-in-out 1.1s infinite; }
+  @keyframes sway { 0%, 10% { transform: rotate(0); } 15% { transform: rotate(7deg); } 23% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); } 40% { transform: rotate(-2deg); } 50%, 100% { transform: rotate(0); } }
+  .foot-r { transform-box: fill-box; transform-origin: 0% 60%; animation: tap 3.4s ease-in-out 1.1s infinite; }
+  @keyframes tap { 0%, 74%, 79%, 83%, 100% { transform: none; } 76.5%, 81% { transform: rotate(-16deg); } }
+  .wing-r { transform-origin: 72px 88px; }
+  .wing-l { transform-origin: 28px 88px; }
+
+  /* worried owl, for the red scenes */
+  .worried .owl { animation: enter .75s cubic-bezier(.3, 1.35, .5, 1) .3s both; }
+  .worried .wing-r { transform: rotate(20deg); }
+  .worried .wing-l { transform: rotate(-20deg); }
+  .worried .head { animation: shake 3.4s ease-in-out 1.1s infinite; }
+  @keyframes shake { 0%, 30% { transform: rotate(4deg); } 33% { transform: rotate(-3deg); } 36% { transform: rotate(3deg); } 39% { transform: rotate(-2deg); } 42%, 72% { transform: rotate(0); } 82%, 100% { transform: rotate(4deg); } }
+  .worried .sweat { animation: drip 3.4s ease-in 1.1s infinite; }
+  @keyframes drip { 0%, 34% { opacity: 0; transform: none; } 42% { opacity: 1; transform: none; } 70% { opacity: 1; transform: translateY(5px); } 76%, 100% { opacity: 0; transform: translateY(7px); } }
+
+  /* ---------- per-scene motion ---------- */
+  /* knock: two taps on the folder */
+  .s-knock .wing-r { animation: knock 3.4s ease-in-out 1.1s infinite; }
+  @keyframes knock { 0%, 6% { transform: rotate(0); } 11% { transform: rotate(-20deg); } 15% { transform: rotate(-40deg); } 19% { transform: rotate(-20deg); } 23% { transform: rotate(-40deg); } 28% { transform: rotate(-16deg); } 34%, 100% { transform: rotate(0); } }
+  .s-knock .owl-body { transform-origin: 50px 126px; animation: squash 3.4s ease-in-out 1.1s infinite; }
+  @keyframes squash { 0%, 12%, 18%, 20%, 26%, 100% { transform: none; } 15%, 23% { transform: translateX(1px) scale(1.035, .965); } }
+  .folder { transform-origin: 110px 126px; }
+  .s-knock .folder { animation: jolt 3.4s linear 1.1s infinite; }
+  @keyframes jolt { 0%, 14.5%, 17%, 22.5%, 25%, 100% { transform: none; } 15.2%, 23.2% { transform: translateX(1.2px) rotate(.8deg); } }
+  .impact { opacity: 0; transform-origin: 99px 100px; animation: impact 3.4s ease-out 1.1s infinite; }
+  @keyframes impact { 0%, 14.5%, 19%, 22.5%, 27%, 100% { opacity: 0; transform: scale(.6); } 15.5%, 23.5% { opacity: 1; transform: scale(1.1); } }
+
+  /* read: a highlight moves down the page */
+  .hl { animation: readline 3.4s ease-in-out 1.1s infinite; }
+  @keyframes readline { 0%, 6% { transform: none; opacity: 0; } 10% { opacity: .9; } 26% { transform: translateY(7px); } 42% { transform: translateY(14px); } 58% { transform: translateY(28px); opacity: .9; } 66%, 100% { transform: translateY(28px); opacity: 0; } }
+
+  /* search: magnifier wanders over the page */
+  .glass { animation: hunt 3.4s ease-in-out 1.1s infinite; }
+  @keyframes hunt { 0%, 100% { transform: translate(-6px, -4px); } 25% { transform: translate(8px, 2px); } 50% { transform: translate(-4px, 14px); } 75% { transform: translate(9px, 16px); } }
+
+  /* edit: pencil writes a new line */
+  .newline { transform-box: fill-box; transform-origin: 0 50%; animation: grow 3.4s ease-in-out 1.1s infinite; }
+  .pen { animation: write 3.4s ease-in-out 1.1s infinite; }
+  @keyframes grow { 0%, 8% { transform: scaleX(0); } 55%, 90% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+  @keyframes write { 0%, 8% { transform: none; } 14% { transform: translate(4px, -1.5px); } 20% { transform: translate(8px, 0); } 26% { transform: translate(12px, -1.5px); } 32% { transform: translate(15px, 0); } 38% { transform: translate(18px, -1.5px); } 46% { transform: translate(21px, 0); } 55%, 88% { transform: translate(24px, 0); } 100% { transform: none; } }
+
+  /* create: a new page pops up with sparkles */
+  .newpage { transform-origin: 110px 124px; animation: popup 3.4s cubic-bezier(.3, 1.4, .5, 1) 1.1s infinite; }
+  @keyframes popup { 0%, 4% { transform: scale(0); } 18% { transform: scale(1.08); } 24%, 86% { transform: scale(1); } 96%, 100% { transform: scale(0); } }
+  .spark { transform-box: fill-box; transform-origin: 50% 50%; animation: twinkle 3.4s ease-in-out 1.1s infinite; }
+  .spark.b { animation-delay: 1.35s; } .spark.c { animation-delay: 1.6s; }
+  @keyframes twinkle { 0%, 14%, 40%, 100% { transform: scale(0); } 22% { transform: scale(1.2) rotate(20deg); } 30% { transform: scale(.8); } }
+
+  /* plan: boxes get ticked one by one */
+  .tick { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .t1 { animation: tick1 3.4s ease-out 1.1s infinite; }
+  .t2 { animation: tick2 3.4s ease-out 1.1s infinite; }
+  .t3 { animation: tick3 3.4s ease-out 1.1s infinite; }
+  @keyframes tick1 { 0%, 10% { stroke-dashoffset: 1; } 18%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+  @keyframes tick2 { 0%, 24% { stroke-dashoffset: 1; } 32%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+  @keyframes tick3 { 0%, 38% { stroke-dashoffset: 1; } 46%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+
+  /* helper agents: little owls hop */
+  .mini { transform-box: fill-box; transform-origin: 50% 100%; animation: minihop .9s ease-in-out 1.1s infinite; }
+  .mini.m2 { animation-delay: 1.55s; }
+  @keyframes minihop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-6px) scaleY(1.04); } }
+
+  /* command: owl types, text appears */
+  .s-command .wing-r, .s-admin .wing-r { animation: typing 3.4s ease-in-out 1.1s infinite; }
+  @keyframes typing { 0%, 6%, 34%, 100% { transform: rotate(0); } 10%, 18%, 26% { transform: rotate(-15deg); } 14%, 22%, 30% { transform: rotate(-6deg); } }
+  .typed { transform-box: fill-box; transform-origin: 0 50%; animation: type 3.4s steps(8) 1.1s infinite; }
+  @keyframes type { 0%, 6% { transform: scaleX(0); } 32%, 92% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+  .cursor { animation: cur 3.4s steps(8) 1.1s infinite, blinkc .8s steps(1) infinite; }
+  @keyframes cur { 0%, 6% { transform: translateX(-29px); } 32%, 92% { transform: none; } 100% { transform: translateX(-29px); } }
+  @keyframes blinkc { 50% { opacity: 0; } }
+  .badge { transform-origin: 131px 74px; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.18); } }
+
+  /* web: globe spins */
+  .lands { animation: spin 3.4s linear infinite; }
+  @keyframes spin { to { transform: translateX(-42px); } }
+  .globe-float { animation: float 3.4s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-3px); } }
+
+  /* connected app: plug goes into the socket */
+  .plug { animation: plugin 3.4s cubic-bezier(.4, 1.3, .5, 1) 1.1s infinite; }
+  @keyframes plugin { 0%, 8% { transform: translateX(-11px); } 22%, 74% { transform: none; } 86%, 100% { transform: translateX(-11px); } }
+  .zap { opacity: 0; transform-origin: 117px 96px; animation: zap 3.4s ease-out 1.1s infinite; }
+  @keyframes zap { 0%, 20%, 34%, 100% { opacity: 0; transform: scale(.5); } 24% { opacity: 1; transform: scale(1.15); } }
+
+  /* delete: a page drops into the bin */
+  .drop { animation: drop 3.4s ease-in 1.1s infinite; }
+  @keyframes drop { 0% { transform: translateY(-18px) rotate(-12deg); opacity: 0; } 10% { transform: none; opacity: 1; } 30% { transform: translateY(3px) rotate(5deg); } 50% { transform: translateY(40px) rotate(12deg); opacity: 1; } 55%, 100% { transform: translateY(46px) rotate(12deg); opacity: 0; } }
+  .bin-lid { transform-origin: 95px 92px; animation: lid 3.4s ease-in-out 1.1s infinite; }
+  @keyframes lid { 0%, 26%, 62%, 100% { transform: none; } 34%, 52% { transform: rotate(-30deg); } }
+  .bin { transform-origin: 113px 126px; animation: thud 3.4s ease-out 1.1s infinite; }
+  @keyframes thud { 0%, 53%, 62%, 100% { transform: none; } 56% { transform: scale(1.05, .95); } 59% { transform: rotate(-2deg); } }
+
+  /* push / publish: paper plane flies away */
+  .plane { animation: fly 3.4s ease-in 1.1s infinite; }
+  @keyframes fly { 0%, 6% { transform: scale(.5); opacity: 0; } 14% { transform: none; opacity: 1; } 26% { transform: translate(2px, -3px) rotate(-4deg); } 58% { transform: translate(30px, -48px) rotate(-14deg); opacity: 1; } 64%, 100% { transform: translate(34px, -54px) rotate(-14deg); opacity: 0; } }
+  .trail { stroke-dasharray: 3 4; animation: trail 3.4s linear 1.1s infinite; }
+  @keyframes trail { 0%, 22% { opacity: 0; } 34%, 60% { opacity: .7; } 70%, 100% { opacity: 0; } }
+
+  /* ---------- you said yes ---------- */
+  .granted .scene * { animation: none !important; }
+  .granted .owl { animation: happy .42s ease-in-out 2 !important; }
+  @keyframes happy { 50% { transform: translateY(-9px) scaleY(1.04); } }
+  .granted .head { transform: rotate(-6deg); }
+  .granted .wing-r { transform: rotate(-14deg); }
+  .granted .wing-l { transform: none; }
+
+  @media (prefers-reduced-motion: reduce) { .pop, .pop::after, .scene * { animation: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="clay" cx=".32" cy=".26" r=".85">
+      <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset=".68" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".3"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.3" flood-color="#3a1a08" flood-opacity=".28"/>
+    </filter>
+    <!-- matte clay: each shape is lit as a soft puffy surface, light from the top-left -->
+    <filter id="depth" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope="1.3" intercept=".02"/><feFuncG type="linear" slope="1.3" intercept=".02"/><feFuncB type="linear" slope="1.3" intercept=".02"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="lit"/>
+      <feSpecularLighting in="h" surfaceScale="6" specularConstant=".42" specularExponent="16" lighting-color="#fff4e6" result="s"><feDistantLight azimuth="225" elevation="58"/></feSpecularLighting>
+      <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3=".5" result="out"/>
+      <feComposite in="out" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="depth-s" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="3.5" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope="1.3" intercept=".02"/><feFuncG type="linear" slope="1.3" intercept=".02"/><feFuncB type="linear" slope="1.3" intercept=".02"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="lit"/>
+      <feSpecularLighting in="h" surfaceScale="3.5" specularConstant=".5" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="225" elevation="58"/></feSpecularLighting>
+      <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3=".55" result="out"/>
+      <feComposite in="out" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <!-- the same clay, with a soft velvety edge for the owl's feathers -->
+    <filter id="plush" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope="1.3" intercept=".02"/><feFuncG type="linear" slope="1.3" intercept=".02"/><feFuncB type="linear" slope="1.3" intercept=".02"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="lit"/>
+      <feSpecularLighting in="h" surfaceScale="6" specularConstant=".38" specularExponent="14" lighting-color="#fff4e6" result="s"><feDistantLight azimuth="225" elevation="58"/></feSpecularLighting>
+      <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3=".45" result="out"/>
+      <feComposite in="out" in2="SourceAlpha" operator="in" result="clay"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="noise"/>
+      <feDisplacementMap in="clay" in2="noise" scale=".8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <clipPath id="globeclip"><circle cx="110" cy="96" r="21"/></clipPath>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>Permission scenes</h1>
+  <p class="sub">Every kind of permission a coding agent asks for. The scarf and the card colour tell you how careful to be.</p>
+  <div class="controls">
+    <button class="btn" id="replay">↻ Replay all</button>
+    <button class="btn" id="allow">Simulate: you said yes</button>
+    <button class="btn" id="theme">◐ Dark mode</button>
+  </div>
+  <div id="sections"></div>
+</div>
+
+<script>
+  const RISK = {
+    green: { label: 'Routine', scarf: '#3aa76d', title: 'Routine', blurb: 'Glance at it and press Enter.' },
+    amber: { label: 'Have a look', scarf: '#f08c2a', title: 'Have a look', blurb: 'Read what it says before you answer.' },
+    red: { label: 'Look carefully', scarf: '#e0473c', title: 'Look carefully', blurb: 'This can be hard to undo or reaches outside your computer.' },
+  };
+
+  // C: clay shape (small: tighter lighting for little parts), F: owl feathers, S: scarf
+  const C = (tag, a, fill, small) => `<${tag} ${a} fill="${fill}" filter="url(#${small ? 'depth-s' : 'depth'})"/>`;
+  const F = (tag, a, fill) => `<${tag} ${a} fill="${fill}" filter="url(#plush)"/>`;
+  const S = (tag, a, small) => `<${tag} ${a} class="scarf" filter="url(#${small ? 'depth-s' : 'depth'})"/>`;
+  const BROWN = '#8b5437', WING = '#74432c', TUFT = '#7a462e', CREAM = '#f4e4cd', BELLY = '#f5e6d0', GOLD = '#f2a03c';
+  const star = (x, y, cls) => `<path class="spark ${cls}" d="M${x} ${y - 4.5}q1 3.5 4.5 4.5q-3.5 1-4.5 4.5q-1-3.5-4.5-4.5q3.5-1 4.5-4.5z" fill="#f9c74f"/>`;
+
+  function owl() {
+    return `
+<ellipse class="shadow" cx="50" cy="127.5" rx="26" ry="3.4"/>
+<g class="owl"><g class="owl-body" filter="url(#soft)">
+  ${C('ellipse', 'cx="42" cy="125" rx="6.5" ry="3.4"', GOLD, 1)}
+  <g class="foot-r">${C('ellipse', 'cx="58" cy="125" rx="6.5" ry="3.4"', GOLD, 1)}</g>
+  <g class="wing-l">${F('ellipse', 'cx="25" cy="100" rx="8" ry="16" transform="rotate(14 25 100)"', WING)}</g>
+  ${F('ellipse', 'cx="50" cy="99" rx="27" ry="27"', BROWN)}
+  ${F('ellipse', 'cx="50" cy="106" rx="17" ry="17"', BELLY)}
+  <path d="M42 101.5q4 3 8 0M50 101.5q4 3 8 0M46 109.5q4 3 8 0" stroke="#d8c0a0" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <g class="head">
+    ${F('path', 'd="M24 53Q19 32 33 39Q31 45 37 49Z"', TUFT)}
+    ${F('path', 'd="M76 53Q81 32 67 39Q69 45 63 49Z"', TUFT)}
+    ${F('ellipse', 'cx="50" cy="64" rx="30" ry="26"', BROWN)}
+    <path d="M45 41q2-6 6-1M51 40q4-5 6 1" stroke="${BROWN}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${C('circle', 'cx="38.5" cy="65" r="14"', CREAM)}
+    ${C('circle', 'cx="61.5" cy="65" r="14"', CREAM)}
+    ${F('path', 'd="M43 47Q50 51 57 47Q54.5 55 50 60Q45.5 55 43 47Z"', BROWN)}
+    ${C('circle', 'cx="39" cy="66" r="10.2"', '#fffdf9', 1)}
+    ${C('circle', 'cx="61" cy="66" r="10.2"', '#fffdf9', 1)}
+    <g class="look">
+      <circle cx="39.6" cy="66.6" r="7.6" fill="#4a2a1a"/><circle cx="60.4" cy="66.6" r="7.6" fill="#4a2a1a"/>
+      <circle cx="39.6" cy="66.6" r="4.6" fill="#140906"/><circle cx="60.4" cy="66.6" r="4.6" fill="#140906"/>
+      <circle cx="36.8" cy="63.4" r="2.9" fill="#fff"/><circle cx="57.6" cy="63.4" r="2.9" fill="#fff"/>
+      <circle cx="42.3" cy="69.4" r="1.2" fill="#fff" opacity=".85"/><circle cx="63.1" cy="69.4" r="1.2" fill="#fff" opacity=".85"/>
+    </g>
+    <ellipse class="lid" cx="39" cy="66" rx="11" ry="11" fill="#ecd7b9"/>
+    <ellipse class="lid" cx="61" cy="66" rx="11" ry="11" fill="#ecd7b9"/>
+    ${C('path', 'd="M45 73Q50 70.5 55 73Q53.5 80 50 83Q46.5 80 45 73Z"', GOLD, 1)}
+    <ellipse cx="28.5" cy="77.5" rx="4.5" ry="2.6" fill="#f08c6e" opacity=".42"/>
+    <ellipse cx="71.5" cy="77.5" rx="4.5" ry="2.6" fill="#f08c6e" opacity=".42"/>
+    <path class="sweat" d="M80 44q-3.5 5.5 0 7.5q3.5-2 0-7.5z" fill="#9fd3f5" stroke="#6fb7e6" stroke-width=".8"/>
+  </g>
+  <g filter="url(#soft)">
+    ${S('path', 'd="M22 85Q50 98 78 85Q81 90 78 95Q50 108 22 95Q19 90 22 85Z"')}
+    <path d="M34 93.5q1 4 0 7M44 96.5q1 4 0 7M56 96.5q1 4 0 7M66 93.5q1 4 0 7" stroke="#000" stroke-opacity=".12" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <g class="ends">
+      ${S('rect', 'x="55" y="95" width="9" height="19" rx="4.2" transform="rotate(10 59 95)"', 1)}
+      ${S('rect', 'x="62" y="95" width="8" height="15" rx="4" transform="rotate(-8 66 95)"', 1)}
+      ${S('ellipse', 'cx="60" cy="97" rx="5.5" ry="4.5"', 1)}
+    </g>
+  </g>
+  <g class="wing-r" filter="url(#soft)">${F('ellipse', 'cx="75" cy="101" rx="8" ry="15.5" transform="rotate(-14 75 101)"', WING)}</g>
+</g></g>`;
+  }
+
+  const PAGE = (cls = '') => `
+<g class="${cls}"><g filter="url(#soft)">
+  ${C('path', 'd="M93 62h26l11 11v48a3 3 0 0 1-3 3H93a3 3 0 0 1-3-3V65a3 3 0 0 1 3-3z"', '#fffdf8', 1)}
+  <path d="M119 62v8a3 3 0 0 0 3 3h8z" fill="#eadfcc"/>
+  <g fill="#e3d5bf"><rect x="95" y="80" width="28" height="3" rx="1.5"/><rect x="95" y="87" width="22" height="3" rx="1.5"/><rect x="95" y="94" width="26" height="3" rx="1.5"/><rect x="95" y="108" width="18" height="3" rx="1.5"/><rect x="95" y="115" width="24" height="3" rx="1.5"/></g>
+</g></g>`;
+
+  const FOLDER = `
+<ellipse class="shadow" cx="111" cy="128" rx="28" ry="3"/>
+<g class="folder" filter="url(#soft)">
+  ${C('path', 'd="M88 70h15l5 6h25a3 3 0 0 1 3 3v44a3 3 0 0 1-3 3H88a3 3 0 0 1-3-3V73a3 3 0 0 1 3-3z"', '#ec9a2c')}
+  ${C('rect', 'x="90" y="76" width="40" height="26" rx="2"', '#fffaf0')}
+  <rect x="94" y="81" width="7" height="6" rx="1" fill="#f6b04a"/><rect x="104" y="82" width="20" height="2.4" rx="1.2" fill="#f6c27a"/><rect x="104" y="87" width="14" height="2.4" rx="1.2" fill="#f6c27a"/>
+  ${C('path', 'd="M85 88a3 3 0 0 1 3-3h45a3 3 0 0 1 3 3v35a3 3 0 0 1-3 3H88a3 3 0 0 1-3-3z"', '#f9b847')}
+  <rect x="91" y="92" width="18" height="3" rx="1.5" fill="#fff3d6"/>
+</g>
+<g class="impact" stroke="#e0782a" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M97 97l-1.5-5M101 98.5l3.5-4M103 103l5-1"/></g>`;
+
+  const TERMINAL = (red) => `
+<ellipse class="shadow" cx="110" cy="124" rx="26" ry="2.8"/>
+<g filter="url(#soft)">
+  ${C('rect', 'x="84" y="74" width="52" height="46" rx="7"', red ? '#3a2326' : '#2b2f3a')}
+  <path d="M84 84v-3a7 7 0 0 1 7-7h38a7 7 0 0 1 7 7v3z" fill="${red ? '#e0473c' : '#3b4150'}"/>
+  <circle cx="90.5" cy="79" r="1.6" fill="#f26b5b"/><circle cx="95.5" cy="79" r="1.6" fill="#f5c04f"/><circle cx="100.5" cy="79" r="1.6" fill="#5cc571"/>
+  <path d="M90 94l4 3-4 3" stroke="${red ? '#ff9d92' : '#8fe3a5'}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect class="typed" x="97" y="95.3" width="28" height="3.6" rx="1.8" fill="#cfd5df"/>
+  <rect class="cursor" x="127" y="94" width="2.4" height="6.2" rx=".6" fill="${red ? '#ff9d92' : '#8fe3a5'}"/>
+  <rect x="90" y="105" width="22" height="3" rx="1.5" fill="#6b7385"/><rect x="90" y="111" width="14" height="3" rx="1.5" fill="#6b7385"/>
+</g>
+${red ? `<g class="badge"><circle cx="131" cy="74" r="8" fill="#e0473c" stroke="#fff" stroke-width="2"/><path d="M131 69.6v5.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="131" cy="78.4" r="1.4" fill="#fff"/></g>` : ''}`;
+
+  const miniOwl = (cls, x, y, w) => `<g class="mini ${cls}"><svg x="${x}" y="${y}" width="${w}" height="${w * 1.42}" viewBox="14 30 72 102">${owl()}</svg></g>`;
+
+  const PROPS = {
+    knock: () => FOLDER,
+    read: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>${PAGE()}<rect class="hl" x="93" y="78" width="34" height="7" rx="2" style="fill:var(--scarf)" opacity=".3"/>`,
+    search: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>${PAGE()}
+      <g class="glass"><circle cx="110" cy="88" r="9" fill="#fff" fill-opacity=".35" stroke="#5b4636" stroke-width="3"/><path d="M116.5 94.5l7 7" stroke="#5b4636" stroke-width="4.5" stroke-linecap="round"/><circle cx="107" cy="85" r="2.5" fill="#fff" opacity=".75"/></g>`,
+    edit: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>${PAGE()}
+      <rect class="newline" x="95" y="101" width="24" height="3" rx="1.5" fill="#bfa98a"/>
+      <g class="pen"><g transform="rotate(35 95 102)">
+        <path d="M95 102l-2.6-6h5.2z" fill="#f2c99a"/><path d="M95 102l-.9-2.2h1.8z" fill="#5b4636"/>
+        ${C('rect', 'x="92.4" y="78" width="5.2" height="18" rx=".8"', '#f9c74f')}
+        <rect x="92.4" y="76.4" width="5.2" height="1.8" fill="#b8bcc4"/><rect x="92.4" y="73" width="5.2" height="3.6" rx="1.6" fill="#e88b9a"/>
+      </g></g>`,
+    create: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>
+      <g class="newpage">${PAGE()}<circle cx="127" cy="113" r="8" style="fill:var(--scarf)" stroke="#fff" stroke-width="2"/><path d="M127 109v8M123 113h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>
+      ${star(87, 64, 'a')}${star(133, 58, 'b')}${star(136, 86, 'c')}`,
+    plan: () => `<ellipse class="shadow" cx="110" cy="126" rx="23" ry="2.6"/>
+      <g filter="url(#soft)">
+        ${C('rect', 'x="89" y="64" width="42" height="60" rx="5"', '#c98b55')}
+        ${C('rect', 'x="93" y="70" width="34" height="50" rx="2.5"', '#fffdf8')}
+        ${C('rect', 'x="102" y="60" width="16" height="8" rx="2.5"', '#9aa0ab')}
+        ${[80, 93, 106].map(y => `<rect x="97" y="${y}" width="7" height="7" rx="1.8" fill="none" stroke="#cbb89b" stroke-width="1.4"/><rect x="107" y="${y + 2}" width="16" height="3" rx="1.5" fill="#e3d5bf"/>`).join('')}
+        ${[80, 93, 106].map((y, i) => `<path class="tick t${i + 1}" pathLength="1" d="M98 ${y + 3.6}l2.2 2.2 4.2-5.4" stroke="#3aa76d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+      </g>`,
+    agent: () => `${miniOwl('m1', 84, 82, 24)}${miniOwl('m2', 109, 76, 27)}`,
+    command: () => TERMINAL(false),
+    admin: () => TERMINAL(true),
+    web: () => `<ellipse class="shadow" cx="110" cy="128" rx="16" ry="2.6"/>
+      <g class="globe-float"><g filter="url(#soft)">
+        <circle cx="110" cy="96" r="21" fill="#4f8fe6"/>
+        <g clip-path="url(#globeclip)"><g class="lands" fill="#5cc571">
+          ${[0, 42, 84].map(dx => `<g transform="translate(${dx} 0)"><path d="M90 84q5-7 12-4t3 9-9 5-6-10z"/><path d="M106 98q6-3 9 2t-2 10-7-3 0-9z"/><path d="M118 80q5-2 7 2t-4 5-3-7z"/><path d="M94 108q4-1 5 3t-4 3-1-6z"/></g>`).join('')}
+        </g></g>
+        <circle cx="110" cy="96" r="21" fill="url(#clay)"/>
+        <ellipse cx="110" cy="96" rx="9" ry="21" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+        <path d="M89 96h42" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+      </g>
+      <g transform="translate(110 96) scale(1 .32) rotate(-12)"><g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.6s" repeatCount="indefinite"/>
+        <circle cx="30" cy="0" r="3.6" style="fill:var(--scarf)" transform="scale(1 3.1)"/>
+      </g></g></g>`,
+    app: () => `<ellipse class="shadow" cx="114" cy="126" rx="22" ry="2.6"/>
+      <g filter="url(#soft)">${C('rect', 'x="116" y="80" width="18" height="34" rx="5"', '#efe6da')}
+        <rect x="121.6" y="90" width="2.4" height="6" rx="1" fill="#6d5f56"/><rect x="126.6" y="90" width="2.4" height="6" rx="1" fill="#6d5f56"/><circle cx="125" cy="104" r="2" fill="#6d5f56"/></g>
+      <g class="plug">
+        <path d="M80 124C92 124 88 98 104 97" stroke="#5b4636" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g filter="url(#soft)">${C('rect', 'x="101" y="87" width="13" height="19" rx="4"', '#4f8fe6')}</g>
+        <rect x="114" y="91" width="4" height="2.4" rx="1" fill="#b8bcc4"/><rect x="114" y="99.6" width="4" height="2.4" rx="1" fill="#b8bcc4"/>
+      </g>
+      <g class="zap" stroke="#f9c74f" stroke-width="2" stroke-linecap="round"><path d="M117 86v-5M111 88l-3-3M123 88l3-3"/></g>`,
+    delete: () => `
+      <g class="drop"><g filter="url(#soft)">${C('path', 'd="M104 40h14l5 5v20a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V42a2 2 0 0 1 2-2z"', '#fffdf8')}
+        <rect x="106" y="50" width="12" height="2.4" rx="1.2" fill="#e3d5bf"/><rect x="106" y="55" width="9" height="2.4" rx="1.2" fill="#e3d5bf"/></g></g>
+      <ellipse class="shadow" cx="113" cy="127" rx="20" ry="2.6"/>
+      <g class="bin" filter="url(#soft)">
+        ${C('path', 'd="M97 96h32l-3 27a3 3 0 0 1-3 3h-20a3 3 0 0 1-3-3z"', '#e0473c')}
+        <path d="M106 102v18M113 102v18M120 102v18" stroke="#fff" stroke-opacity=".35" stroke-width="2.2" stroke-linecap="round"/>
+        <g class="bin-lid">${C('rect', 'x="94" y="89" width="38" height="6" rx="3"', '#c9362c')}<rect x="107" y="85.5" width="12" height="4" rx="2" fill="#c9362c"/></g>
+      </g>`,
+    push: () => `<ellipse class="shadow" cx="106" cy="127" rx="22" ry="2.6"/>
+      <g filter="url(#soft)" opacity=".9"><path d="M118 52a7 7 0 0 1 13 2 5 5 0 0 1 0 10h-16a5 5 0 0 1 3-12z" fill="#fff"/></g>
+      <path class="trail" d="M104 100Q116 84 132 58" stroke="#e0473c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <g filter="url(#soft)">
+        ${C('path', 'd="M87 102h11l4 4h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H87a3 3 0 0 1-3-3v-18a3 3 0 0 1 3-3z"', '#f9b847')}
+        <path d="M92 114l-3 3 3 3M100 114l3 3-3 3" stroke="#c97b14" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g class="plane"><g filter="url(#soft)">
+        <path d="M96 102l22-9-8 19-4-6z" fill="#fff" stroke="#c9d6ea" stroke-width=".8" stroke-linejoin="round"/>
+        <path d="M106 106l12-13-10 9z" fill="#d6e2f4"/>
+      </g></g>`,
+  };
+
+  const SCENES = [
+    { id: 'edit', risk: 'green', head: 'Wants to edit a file', target: 'src/app.js', name: 'Editing a file', tools: 'Edit, MultiEdit, NotebookEdit' },
+    { id: 'create', risk: 'green', head: 'Wants to create a new file', target: 'src/utils/dates.js', name: 'Creating a file', tools: 'Write (new file)' },
+    { id: 'read', risk: 'green', head: 'Wants to read a file', target: 'README.md', name: 'Reading a file', tools: 'Read' },
+    { id: 'search', risk: 'green', head: 'Wants to search your files', target: '"TODO" in src/', name: 'Searching files', tools: 'Grep, Glob' },
+    { id: 'agent', risk: 'green', head: 'Wants to start helper agents', target: 'Review the tests', name: 'Starting helpers', tools: 'Task / Agent' },
+    { id: 'plan', risk: 'green', head: 'Has a plan and wants to start', target: '3 steps · approve the plan', name: 'Approving a plan', tools: 'ExitPlanMode' },
+    { id: 'knock', risk: 'amber', head: 'Wants to open a folder outside your project', target: '~/Downloads/brand-assets', name: 'Outside your project', tools: 'Read, Edit or Write outside the folder' },
+    { id: 'command', risk: 'amber', head: 'Wants to run a command', target: 'npm test', name: 'Running a command', tools: 'Bash' },
+    { id: 'web', risk: 'amber', head: 'Wants to visit a website', target: 'docs.example.com', name: 'Going online', tools: 'WebFetch, WebSearch, curl' },
+    { id: 'app', risk: 'amber', head: 'Wants to use a connected app', target: 'notion › search', name: 'Using a connected app', tools: 'MCP tools' },
+    { id: 'delete', risk: 'red', head: 'Wants to delete files', target: 'rm -rf dist', name: 'Deleting', tools: 'rm, git clean, git reset --hard', worried: true },
+    { id: 'push', risk: 'red', head: 'Wants to send your code online', target: 'git push origin main', name: 'Pushing or publishing', tools: 'git push, npm publish, deploy', worried: true },
+    { id: 'admin', risk: 'red', head: 'Wants to run an admin command', target: 'sudo npm install -g …', name: 'Admin or install', tools: 'sudo, package installs', worried: true },
+  ];
+
+  function card(s) {
+    const r = RISK[s.risk];
+    return `
+<figure>
+  <div class="pop ${s.risk} s-${s.id}${s.worried ? ' worried' : ''}" style="--scarf:${r.scarf}" role="status">
+    <div class="stage"><svg class="scene" viewBox="0 0 140 140" aria-hidden="true">${PROPS[s.id]()}${owl()}</svg></div>
+    <div class="text">
+      <div class="meta"><span class="tag">${r.label}</span><span class="agent">Claude</span></div>
+      <div class="headline">${s.head}</div>
+      <div class="target">${s.target}</div>
+    </div>
+    <button class="close" aria-label="Hide">×</button>
+  </div>
+  <figcaption><b>${s.name}</b> · ${s.tools}</figcaption>
+</figure>`;
+  }
+
+  const allowBtn = document.getElementById('allow');
+  function render() {
+    document.getElementById('sections').innerHTML = Object.entries(RISK).map(([key, r]) => `
+<section>
+  <h2><i style="background:${r.scarf}"></i>${r.title}</h2>
+  <p>${r.blurb}</p>
+  <div class="grid">${SCENES.filter(s => s.risk === key).map(card).join('')}</div>
+</section>`).join('');
+    allowBtn.disabled = false;
+  }
+
+  document.getElementById('replay').onclick = render;
+  allowBtn.onclick = () => {
+    allowBtn.disabled = true;
+    document.querySelectorAll('.pop').forEach(p => {
+      p.classList.add('granted');
+      const tag = p.querySelector('.tag');
+      tag.textContent = 'Allowed';
+      tag.style.cssText = 'background:#d5f2e0;color:#1f7a4a';
+      setTimeout(() => p.classList.add('leave'), 1900);
+    });
+  };
+  const themeBtn = document.getElementById('theme');
+  themeBtn.onclick = () => {
+    const dark = document.body.classList.toggle('dark');
+    themeBtn.textContent = dark ? '◐ Light mode' : '◐ Dark mode';
+  };
+  document.addEventListener('click', e => {
+    if (e.target.classList.contains('close')) e.target.closest('.pop').classList.add('leave');
+  });
+  render();
+</script>
+</body>
+</html>

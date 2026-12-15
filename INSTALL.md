@@ -21,7 +21,7 @@ npm test
 node cli/whos-there.js demo --no-open --delay 300
 ```
 
-The tests should all pass and the demo should print `Playing 13 scenes`.
+The tests should all pass and the demo should print `Playing 16 scenes`.
 
 ## 3. Connect it to the agent
 
@@ -75,7 +75,7 @@ See [adapters/README.md](adapters/README.md).
 node cli/whos-there.js open
 ```
 
-This opens http://127.0.0.1:7357. Start a new agent session: the owl says **hoo!** when the session starts, then acts out each action.
+This opens the owl in a small pop-up window (or at http://127.0.0.1:7357 in a browser tab). Start a new agent session: the owl waves when the session starts, then acts out each action.
 
 ## 5. Tell the user
 

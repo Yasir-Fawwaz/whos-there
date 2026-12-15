@@ -1,3 +1,7 @@
 node_modules/
 .DS_Store
 *.log
+.claude-plugin/types/
+
+# personal Claude Code settings
+.claude/

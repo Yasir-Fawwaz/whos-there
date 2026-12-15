@@ -4,453 +4,563 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>whos-there</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='36' rx='22' ry='24' fill='%238a6a4f'/%3E%3Ccircle cx='23' cy='30' r='9' fill='%23fff'/%3E%3Ccircle cx='41' cy='30' r='9' fill='%23fff'/%3E%3Ccircle cx='23' cy='31' r='4' fill='%23222'/%3E%3Ccircle cx='41' cy='31' r='4' fill='%23222'/%3E%3Cpath d='M32 35l-4 5 4 6 4-6z' fill='%23f0a33a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='32' cy='38' rx='24' ry='24' fill='%238b5437'/%3E%3Ccircle cx='23' cy='32' r='10' fill='%23f4e4cd'/%3E%3Ccircle cx='41' cy='32' r='10' fill='%23f4e4cd'/%3E%3Ccircle cx='23' cy='33' r='6' fill='%23fff'/%3E%3Ccircle cx='41' cy='33' r='6' fill='%23fff'/%3E%3Ccircle cx='23.5' cy='33.5' r='4' fill='%234a2a1a'/%3E%3Ccircle cx='40.5' cy='33.5' r='4' fill='%234a2a1a'/%3E%3Cpath d='M28 40q4-2 8 0-2 6-4 7-2-1-4-7z' fill='%23f2a03c'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #f6f3ee; --card: #fffdf9; --ink: #2b2620; --muted: #7d7468; --line: #e6dfd4;
-    --owl: #8a6a4f; --owl-dark: #6e533d; --belly: #e9d8bf; --face: #f4e9d8; --beak: #f0a33a;
-    --prop: #c9b9a3; --prop-dark: #9c8b75; --paper: #ffffff; --term: #23262e;
-    --agent: #7a8b99; --calm: #4f9d7a; --warn: #e0a030; --danger: #d9534f;
+    --bg: #f3eee8; --card: #fffaf3; --ink: #2b211c; --muted: #8a7768; --line: #e6dccf;
+    --green: #3aa76d; --amber: #f08c2a; --red: #e0473c;
+    --stage-a: #fff6e8; --stage-b: #f8e0c4; --red-card: #fff0ed; --red-a: #ffe4df; --red-b: #f7bdb3;
+    --shadow: rgba(90, 45, 10, .16);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #17161a; --card: #211f25; --ink: #eeeae4; --muted: #a39d94; --line: #34313a;
-      --belly: #d9c6aa; --face: #eadcc6; --prop: #5e5649; --prop-dark: #857a69; --paper: #f2efe9; --term: #0f1014;
+      --bg: #141110; --card: #2a2320; --ink: #f6ede4; --muted: #b9a596; --line: #3d3430;
+      --stage-a: #54443a; --stage-b: #352b26; --red-card: #3b1f1d; --red-a: #66302b; --red-b: #41211e;
+      --shadow: rgba(0, 0, 0, .35);
     }
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; }
   body {
-    background: var(--bg); color: var(--ink);
-    font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    display: flex; align-items: flex-start; justify-content: center; padding: 18px;
-  }
-  .card {
-    width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line);
-    border-radius: 20px; overflow: hidden; box-shadow: 0 6px 30px rgba(0,0,0,.06);
-    transition: box-shadow .3s, border-color .3s;
-  }
-  body[data-level="warn"] .card { border-color: var(--warn); }
-  body[data-level="danger"] .card { border-color: var(--danger); }
-  body[data-phase="ask"] .card { animation: pulse 1.4s ease-in-out infinite; }
-  body[data-phase="ask"][data-level="danger"] .card { --pulse: rgba(217,83,79,.35); }
-  body[data-phase="ask"][data-level="warn"] .card { --pulse: rgba(224,160,48,.35); }
-  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 var(--pulse, rgba(79,157,122,.3)); } 50% { box-shadow: 0 0 0 8px transparent; } }
-
-  header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-  header .brand { font-weight: 650; letter-spacing: .2px; }
-  header .project { color: var(--muted); font-size: 13px; margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .conn { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-  .conn.on { background: var(--calm); }
-  header button {
-    border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px;
-    padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer;
+    min-height: 100vh; background: var(--bg); color: var(--ink);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center; padding: 12px;
   }
 
-  .stage { display: block; width: 100%; height: auto; }
-  .caption { padding: 4px 18px 14px; text-align: center; min-height: 86px; }
-  .caption .pill {
-    display: inline-block; font-size: 11px; font-weight: 650; letter-spacing: .6px; text-transform: uppercase;
-    padding: 2px 9px; border-radius: 999px; background: var(--line); color: var(--muted); margin-bottom: 6px;
+  /* ---------- the pop-up ---------- */
+  .pop {
+    position: relative; display: flex; width: 360px; max-width: 100%; height: 140px; flex: none;
+    border-radius: 18px; overflow: hidden; background: var(--card);
+    box-shadow: 0 0 0 1px var(--line), 0 12px 28px -14px rgba(40, 20, 5, .4);
+    transition: box-shadow .3s, background .3s;
   }
-  body[data-phase="ask"] .pill { background: var(--agent); color: #fff; }
-  body[data-phase="ask"][data-level="danger"] .pill { background: var(--danger); }
-  .caption h1 { font-size: 19px; margin: 0 0 4px; font-weight: 650; }
-  .caption .target {
-    font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted);
-    word-break: break-all; display: block;
+  .pop.enter { animation: pop-in .42s cubic-bezier(.2, .9, .3, 1.25) both; }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+  .pop.asking.green { box-shadow: 0 0 0 1.5px rgba(58, 167, 109, .55), 0 14px 30px -12px rgba(40, 30, 10, .4); }
+  .pop.asking.amber { box-shadow: 0 0 0 1.5px rgba(240, 140, 42, .65), 0 14px 30px -12px rgba(80, 40, 10, .45); }
+  .pop.asking.red { background: var(--red-card); box-shadow: 0 0 0 2px rgba(224, 71, 60, .8), 0 14px 30px -10px rgba(160, 30, 20, .5); }
+  .pop.asking.red::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: alarm 1.7s ease-in-out infinite; }
+  @keyframes alarm { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(224, 71, 60, 0); } 50% { box-shadow: inset 0 0 0 3px rgba(224, 71, 60, .45); } }
+
+  .stage { flex: none; width: 140px; height: 140px; background: radial-gradient(circle at 38% 30%, var(--stage-a), var(--stage-b)); }
+  .asking.red .stage { background: radial-gradient(circle at 38% 30%, var(--red-a), var(--red-b)); }
+  .scene { display: block; width: 140px; height: 140px; }
+
+  .text { min-width: 0; padding: 14px 16px 14px 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; background: var(--line); color: var(--muted); }
+  .asking.green .tag, .tag.done { background: #d5f2e0; color: #1f7a4a; }
+  .asking.amber .tag { background: #fde2b8; color: #94540a; }
+  .asking.red .tag { background: var(--red); color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    .asking.green .tag, .tag.done { background: rgba(58, 167, 109, .22); color: #8ee0b2; }
+    .asking.amber .tag { background: rgba(242, 163, 58, .2); color: #ffc677; }
   }
-  .history { list-style: none; margin: 0; padding: 8px 12px 12px; border-top: 1px solid var(--line); max-height: 190px; overflow: auto; }
-  .history li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; padding: 3px 4px; color: var(--muted); }
+  .agent { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .headline { font-size: 15px; font-weight: 650; line-height: 1.25; }
+  .target { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .asking.red .target { color: #b4372c; }
+  @media (prefers-color-scheme: dark) { .asking.red .target { color: #ff9d92; } }
+
+  /* ---------- small bar under the pop-up ---------- */
+  .bar { width: 360px; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 8px 4px 0; font-size: 12px; color: var(--muted); }
+  .conn { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
+  .conn.on { background: var(--green); }
+  .project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar button { margin-left: auto; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; padding: 2px 4px; border-radius: 6px; }
+  .bar button + button { margin-left: 0; }
+  .bar button:hover { color: var(--ink); }
+  .history { width: 360px; max-width: 100%; list-style: none; margin: 8px 0 0; padding: 6px 4px; border-top: 1px solid var(--line); max-height: 220px; overflow: auto; }
+  .history[hidden] { display: none; }
+  .history li { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; padding: 3px 2px; color: var(--muted); }
   .history li b { color: var(--ink); font-weight: 550; }
   .history .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; transform: translateY(-1px); }
   .history time { margin-left: auto; font-variant-numeric: tabular-nums; flex: none; }
   .history .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 10px; }
-  body.clean header, body.clean .history { display: none; }
+  .history .empty { justify-content: center; }
   body.clean { padding: 0; background: var(--card); }
-  body.clean .card { border: 0; border-radius: 0; box-shadow: none; max-width: none; animation: none; }
+  body.clean .bar, body.clean .history { display: none; }
+  body.clean .pop { border-radius: 0; box-shadow: none; width: 100%; }
 
-  /* ---------- owl ---------- */
-  svg * { transform-box: fill-box; }
-  .scarf { fill: var(--agent); transition: fill .4s; }
-  .scarf-dark { fill: var(--agent); filter: brightness(.8); }
-  #owl { transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
-  @keyframes breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.012,.988); } }
-  .lid { transform-origin: 50% 0%; transform: scaleY(0); animation: blink 4.6s infinite; }
-  @keyframes blink { 0%,92%,100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
-  .pupils { transition: transform .3s; }
-  .wing-r { transform-origin: 15% 10%; }
-  .wing-l { transform-origin: 85% 10%; }
-  .prop, .bubble, .zzz, .knocks, .sparkle { display: none; }
+  /* ---------- owl, shared by every scene ---------- */
+  .pop { --d: .25s; }
+  .pop.enter { --d: 1.1s; }
+  .scarf { fill: var(--scarf); transition: fill .4s; }
+  .shadow { fill: var(--shadow); }
+  .scene * { transform-box: view-box; }
+  .sweat, .zzz { opacity: 0; }
 
-  body[data-scene="knock"] .prop-knock,
-  body[data-scene="read"] .prop-doc, body[data-scene="read"] .prop-read,
-  body[data-scene="write"] .prop-doc, body[data-scene="write"] .prop-write,
-  body[data-scene="create"] .prop-create,
-  body[data-scene="delete"] .prop-delete,
-  body[data-scene="command"] .prop-command,
-  body[data-scene="web"] .prop-web,
-  body[data-scene="tool"] .prop-tool,
-  body[data-scene="search"] .prop-search,
-  body[data-scene="agent"] .prop-agent,
-  body[data-scene="other"] .prop-other,
-  body[data-scene="done"] .prop-done,
-  body[data-scene="hello"] .prop-hello { display: inline; }
-  body[data-phase="ask"] .bubble { display: inline; }
-  body[data-scene="idle"] .zzz { display: inline; }
+  .owl { transform-origin: 50px 126px; animation: hop 3.4s ease-in-out var(--d) infinite; }
+  .enter .owl { animation: enter .75s cubic-bezier(.3, 1.35, .5, 1) .3s both, hop 3.4s ease-in-out var(--d) infinite; }
+  @keyframes enter { 0% { transform: translateX(-74px) rotate(-10deg); } 70% { transform: translateX(3px) rotate(2deg); } 100% { transform: none; } }
+  @keyframes hop { 0%, 40% { transform: none; } 45% { transform: translateY(-3px); } 50%, 100% { transform: none; } }
+  .head { transform-origin: 50px 88px; animation: tilt 3.4s ease-in-out var(--d) infinite; }
+  @keyframes tilt { 0%, 30% { transform: rotate(4deg); } 40%, 72% { transform: rotate(-9deg) translateY(-1px); } 82%, 100% { transform: rotate(4deg); } }
+  .look { animation: look 3.4s ease-in-out var(--d) infinite; }
+  @keyframes look { 0%, 30% { transform: translate(2.2px, .5px); } 40%, 72% { transform: translate(0, -.6px); } 82%, 100% { transform: translate(2.2px, .5px); } }
+  .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: blink 3.4s linear var(--d) infinite; }
+  @keyframes blink { 0%, 49%, 53.5%, 86%, 91%, 100% { transform: scaleY(0); } 51%, 88.5% { transform: scaleY(1); } }
+  .ends { transform-origin: 60px 96px; animation: sway 3.4s ease-in-out var(--d) infinite; }
+  @keyframes sway { 0%, 10% { transform: rotate(0); } 15% { transform: rotate(7deg); } 23% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); } 40% { transform: rotate(-2deg); } 50%, 100% { transform: rotate(0); } }
+  .foot-r { transform-box: fill-box; transform-origin: 0% 60%; animation: tap 3.4s ease-in-out var(--d) infinite; }
+  @keyframes tap { 0%, 74%, 79%, 83%, 100% { transform: none; } 76.5%, 81% { transform: rotate(-16deg); } }
+  .wing-r { transform-origin: 72px 88px; }
+  .wing-l { transform-origin: 28px 88px; }
 
-  /* knock: wing taps the door, door shudders */
-  body[data-scene="knock"] .wing-r { animation: knock 1.1s ease-in-out infinite; }
-  body[data-scene="knock"] .door { animation: shudder 1.1s ease-in-out infinite; transform-origin: 0% 100%; }
-  body[data-scene="knock"] .knocks { display: inline; animation: fadeknock 1.1s infinite; }
-  @keyframes knock { 0%,100% { transform: rotate(0); } 20%,40% { transform: rotate(-58deg); } 30%,50% { transform: rotate(-48deg); } 60% { transform: rotate(0); } }
-  @keyframes shudder { 0%,25%,45%,100% { transform: translateX(0); } 30%,50% { transform: translateX(2px); } }
-  @keyframes fadeknock { 0%,15% { opacity: 0; } 30%,55% { opacity: 1; } 80%,100% { opacity: 0; } }
-  body[data-scene="knock"] .pupils { transform: translateX(5px); }
+  /* worried owl, for the red scenes */
+  .worried .owl { animation: none; }
+  .enter.worried .owl { animation: enter .75s cubic-bezier(.3, 1.35, .5, 1) .3s both; }
+  .worried .wing-r { transform: rotate(20deg); }
+  .worried .wing-l { transform: rotate(-20deg); }
+  .worried .head { animation: shake 3.4s ease-in-out var(--d) infinite; }
+  @keyframes shake { 0%, 30% { transform: rotate(4deg); } 33% { transform: rotate(-3deg); } 36% { transform: rotate(3deg); } 39% { transform: rotate(-2deg); } 42%, 72% { transform: rotate(0); } 82%, 100% { transform: rotate(4deg); } }
+  .worried .sweat { animation: drip 3.4s ease-in var(--d) infinite; }
+  @keyframes drip { 0%, 34% { opacity: 0; transform: none; } 42% { opacity: 1; transform: none; } 70% { opacity: 1; transform: translateY(5px); } 76%, 100% { opacity: 0; transform: translateY(7px); } }
 
-  /* read: eyes scan the page */
-  body[data-scene="read"] .pupils { animation: scan 2.2s ease-in-out infinite; }
-  @keyframes scan { 0%,100% { transform: translate(2px,1px); } 50% { transform: translate(7px,3px); } }
-  body[data-scene="read"] .readline { animation: highlight 2.2s steps(1) infinite; }
-  @keyframes highlight { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+  /* ---------- per-scene motion ---------- */
+  .s-knock .wing-r { animation: knock 3.4s ease-in-out var(--d) infinite; }
+  @keyframes knock { 0%, 6% { transform: rotate(0); } 11% { transform: rotate(-20deg); } 15% { transform: rotate(-40deg); } 19% { transform: rotate(-20deg); } 23% { transform: rotate(-40deg); } 28% { transform: rotate(-16deg); } 34%, 100% { transform: rotate(0); } }
+  .s-knock .owl-body { transform-origin: 50px 126px; animation: squash 3.4s ease-in-out var(--d) infinite; }
+  @keyframes squash { 0%, 12%, 18%, 20%, 26%, 100% { transform: none; } 15%, 23% { transform: translateX(1px) scale(1.035, .965); } }
+  .folder { transform-origin: 110px 126px; }
+  .s-knock .folder { animation: jolt 3.4s linear var(--d) infinite; }
+  @keyframes jolt { 0%, 14.5%, 17%, 22.5%, 25%, 100% { transform: none; } 15.2%, 23.2% { transform: translateX(1.2px) rotate(.8deg); } }
+  .impact { opacity: 0; transform-origin: 99px 100px; animation: impact 3.4s ease-out var(--d) infinite; }
+  @keyframes impact { 0%, 14.5%, 19%, 22.5%, 27%, 100% { opacity: 0; transform: scale(.6); } 15.5%, 23.5% { opacity: 1; transform: scale(1.1); } }
 
-  /* write: pencil scribbles */
-  body[data-scene="write"] .pencil { animation: scribble .7s ease-in-out infinite alternate; }
-  @keyframes scribble { from { transform: translate(-14px, 0) rotate(-4deg); } to { transform: translate(10px, 6px) rotate(4deg); } }
-  body[data-scene="write"] .pupils { transform: translate(6px,4px); }
-  body[data-scene="write"] .wing-r { animation: flap 1.4s ease-in-out infinite; }
+  .hl { animation: readline 3.4s ease-in-out var(--d) infinite; }
+  @keyframes readline { 0%, 6% { transform: none; opacity: 0; } 10% { opacity: .9; } 26% { transform: translateY(7px); } 42% { transform: translateY(14px); } 58% { transform: translateY(28px); opacity: .9; } 66%, 100% { transform: translateY(28px); opacity: 0; } }
 
-  /* create: a new page pops in with sparkles */
-  body[data-scene="create"] .newdoc { animation: pop 2s cubic-bezier(.3,1.6,.5,1) infinite; transform-origin: 50% 100%; }
-  body[data-scene="create"] .sparkle { display: inline; animation: twinkle 2s ease-in-out infinite; transform-origin: 50% 50%; }
-  body[data-scene="create"] .sparkle.s2 { animation-delay: .4s; } body[data-scene="create"] .sparkle.s3 { animation-delay: .8s; }
-  @keyframes pop { 0% { transform: scale(0); } 25%,85% { transform: scale(1); } 100% { transform: scale(1); } }
-  @keyframes twinkle { 0%,100% { transform: scale(0); opacity: 0; } 40% { transform: scale(1); opacity: 1; } }
-  body[data-scene="create"] .pupils { transform: translate(5px,-2px); }
+  .glass { animation: hunt 3.4s ease-in-out var(--d) infinite; }
+  @keyframes hunt { 0%, 100% { transform: translate(-6px, -4px); } 25% { transform: translate(8px, 2px); } 50% { transform: translate(-4px, 14px); } 75% { transform: translate(9px, 16px); } }
 
-  /* delete: page drops into the bin, owl is alarmed */
-  body[data-scene="delete"] .lid-bin { animation: binlid 2s ease-in-out infinite; transform-origin: 0% 100%; }
-  body[data-scene="delete"] .falling { animation: fall 2s ease-in infinite; }
-  @keyframes binlid { 0%,15%,75%,100% { transform: rotate(0); } 25%,65% { transform: rotate(-35deg); } }
-  @keyframes fall { 0%,20% { transform: translateY(-40px) rotate(-10deg); opacity: 1; } 60% { transform: translateY(38px) rotate(8deg); opacity: 1; } 61%,100% { opacity: 0; transform: translateY(38px); } }
-  body[data-scene="delete"] .pupil { transform: scale(.55); transform-origin: 50% 50%; }
-  body[data-scene="delete"] .pupils { transform: translateX(6px); }
-  body[data-scene="delete"] #owl { animation: shiver .18s linear infinite; }
-  @keyframes shiver { 0%,100% { transform: translateX(0); } 50% { transform: translateX(1px); } }
+  .newline { transform-box: fill-box; transform-origin: 0 50%; animation: grow 3.4s ease-in-out var(--d) infinite; }
+  .pen { animation: write 3.4s ease-in-out var(--d) infinite; }
+  @keyframes grow { 0%, 8% { transform: scaleX(0); } 55%, 90% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+  @keyframes write { 0%, 8% { transform: none; } 14% { transform: translate(4px, -1.5px); } 20% { transform: translate(8px, 0); } 26% { transform: translate(12px, -1.5px); } 32% { transform: translate(15px, 0); } 38% { transform: translate(18px, -1.5px); } 46% { transform: translate(21px, 0); } 55%, 88% { transform: translate(24px, 0); } 100% { transform: none; } }
 
-  /* command: terminal types */
-  body[data-scene="command"] .typed { animation: type 2.4s steps(14) infinite; }
-  body[data-scene="command"] .cursor { animation: cur 1s steps(1) infinite; }
-  @keyframes type { 0% { width: 0; } 70%,100% { width: 70px; } }
-  @keyframes cur { 50% { opacity: 0; } }
-  body[data-scene="command"] .wing-r { animation: flap .5s ease-in-out infinite; }
-  @keyframes flap { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-14deg); } }
-  body[data-scene="command"] .pupils { transform: translate(6px,3px); }
+  .newpage { transform-origin: 110px 124px; animation: popup 3.4s cubic-bezier(.3, 1.4, .5, 1) var(--d) infinite; }
+  @keyframes popup { 0%, 4% { transform: scale(0); } 18% { transform: scale(1.08); } 24%, 86% { transform: scale(1); } 96%, 100% { transform: scale(0); } }
+  .spark { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); animation: twinkle 3.4s ease-in-out var(--d) infinite; }
+  .spark.b { animation-delay: calc(var(--d) + .25s); } .spark.c { animation-delay: calc(var(--d) + .5s); }
+  @keyframes twinkle { 0%, 14%, 40%, 100% { transform: scale(0); } 22% { transform: scale(1.2) rotate(20deg); } 30% { transform: scale(.8); } }
 
-  /* web: globe spins */
-  body[data-scene="web"] .meridian { animation: spin 2.4s linear infinite; transform-origin: 50% 50%; }
-  body[data-scene="web"] .meridian.m2 { animation-delay: -1.2s; }
-  @keyframes spin { 0% { transform: scaleX(1); } 50% { transform: scaleX(0); } 100% { transform: scaleX(-1); } }
-  body[data-scene="web"] .pupils { transform: translate(5px,-3px); }
+  .tick { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .t1 { animation: tick1 3.4s ease-out var(--d) infinite; }
+  .t2 { animation: tick2 3.4s ease-out var(--d) infinite; }
+  .t3 { animation: tick3 3.4s ease-out var(--d) infinite; }
+  @keyframes tick1 { 0%, 10% { stroke-dashoffset: 1; } 18%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+  @keyframes tick2 { 0%, 24% { stroke-dashoffset: 1; } 32%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+  @keyframes tick3 { 0%, 38% { stroke-dashoffset: 1; } 46%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
 
-  /* tool: plug connects */
-  body[data-scene="tool"] .plug { animation: plug 1.8s ease-in-out infinite; }
-  @keyframes plug { 0%,100% { transform: translateX(-16px); } 45%,70% { transform: translateX(0); } }
-  body[data-scene="tool"] .spark { animation: twinkle 1.8s infinite; transform-origin: 50% 50%; }
+  .mini { transform-box: fill-box; transform-origin: 50% 100%; animation: minihop .9s ease-in-out var(--d) infinite; }
+  .mini.m2 { animation-delay: calc(var(--d) + .45s); }
+  @keyframes minihop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-6px) scaleY(1.04); } }
 
-  /* search: magnifier circles */
-  body[data-scene="search"] .glass { animation: orbit 2.4s linear infinite; transform-origin: 50% 50%; }
-  @keyframes orbit { 0% { transform: translate(0,0); } 25% { transform: translate(14px,-8px); } 50% { transform: translate(24px,6px); } 75% { transform: translate(8px,14px); } 100% { transform: translate(0,0); } }
-  body[data-scene="search"] .pupils { animation: scan 1.2s ease-in-out infinite; }
+  .s-command .wing-r, .s-admin .wing-r { animation: typing 3.4s ease-in-out var(--d) infinite; }
+  @keyframes typing { 0%, 6%, 34%, 100% { transform: rotate(0); } 10%, 18%, 26% { transform: rotate(-15deg); } 14%, 22%, 30% { transform: rotate(-6deg); } }
+  .typed { transform-box: fill-box; transform-origin: 0 50%; animation: type 3.4s steps(8) var(--d) infinite; }
+  @keyframes type { 0%, 6% { transform: scaleX(0); } 32%, 92% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+  .cursor { animation: cur 3.4s steps(8) var(--d) infinite, blinkc .8s steps(1) infinite; }
+  @keyframes cur { 0%, 6% { transform: translateX(-29px); } 32%, 92% { transform: none; } 100% { transform: translateX(-29px); } }
+  @keyframes blinkc { 50% { opacity: 0; } }
+  .badge { transform-origin: 131px 74px; animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.18); } }
 
-  /* agent: little helpers pop up */
-  body[data-scene="agent"] .owlet { animation: hop 1.2s ease-in-out infinite; transform-origin: 50% 100%; }
-  body[data-scene="agent"] .owlet.o2 { animation-delay: .2s; } body[data-scene="agent"] .owlet.o3 { animation-delay: .4s; }
-  @keyframes hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-12px); } }
+  .lands { animation: spin 3.4s linear infinite; }
+  @keyframes spin { to { transform: translateX(-42px); } }
+  .globe-float { animation: float 3.4s ease-in-out infinite; }
+  @keyframes float { 50% { transform: translateY(-3px); } }
 
-  /* other / thinking */
-  body[data-scene="other"] .gear { animation: rot 3s linear infinite; transform-origin: 50% 50%; }
-  @keyframes rot { to { transform: rotate(360deg); } }
+  .plug { animation: plugin 3.4s cubic-bezier(.4, 1.3, .5, 1) var(--d) infinite; }
+  @keyframes plugin { 0%, 8% { transform: translateX(-11px); } 22%, 74% { transform: none; } 86%, 100% { transform: translateX(-11px); } }
+  .zap { opacity: 0; transform-origin: 117px 96px; animation: zap 3.4s ease-out var(--d) infinite; }
+  @keyframes zap { 0%, 20%, 34%, 100% { opacity: 0; transform: scale(.5); } 24% { opacity: 1; transform: scale(1.15); } }
 
-  /* done */
-  body[data-scene="done"] .check { animation: pop .6s cubic-bezier(.3,1.6,.5,1) both; transform-origin: 50% 50%; }
-  body[data-scene="done"] .wing-r { animation: thumbs .6s ease-out both; }
-  @keyframes thumbs { to { transform: rotate(-40deg); } }
+  .drop { animation: drop 3.4s ease-in var(--d) infinite; }
+  @keyframes drop { 0% { transform: translateY(-18px) rotate(-12deg); opacity: 0; } 10% { transform: none; opacity: 1; } 30% { transform: translateY(3px) rotate(5deg); } 50% { transform: translateY(40px) rotate(12deg); opacity: 1; } 55%, 100% { transform: translateY(46px) rotate(12deg); opacity: 0; } }
+  .bin-lid { transform-origin: 95px 92px; animation: lid 3.4s ease-in-out var(--d) infinite; }
+  @keyframes lid { 0%, 26%, 62%, 100% { transform: none; } 34%, 52% { transform: rotate(-30deg); } }
+  .bin { transform-origin: 113px 126px; animation: thud 3.4s ease-out var(--d) infinite; }
+  @keyframes thud { 0%, 53%, 62%, 100% { transform: none; } 56% { transform: scale(1.05, .95); } 59% { transform: rotate(-2deg); } }
 
-  /* hello */
-  body[data-scene="hello"] .wing-r { animation: wave .8s ease-in-out infinite; }
-  @keyframes wave { 0%,100% { transform: rotate(-30deg); } 50% { transform: rotate(-62deg); } }
+  .plane { animation: fly 3.4s ease-in var(--d) infinite; }
+  @keyframes fly { 0%, 6% { transform: scale(.5); opacity: 0; } 14% { transform: none; opacity: 1; } 26% { transform: translate(2px, -3px) rotate(-4deg); } 58% { transform: translate(30px, -48px) rotate(-14deg); opacity: 1; } 64%, 100% { transform: translate(34px, -54px) rotate(-14deg); opacity: 0; } }
+  .trail { stroke-dasharray: 3 4; animation: trail 3.4s linear var(--d) infinite; }
+  @keyframes trail { 0%, 22% { opacity: 0; } 34%, 60% { opacity: .7; } 70%, 100% { opacity: 0; } }
 
-  /* idle: sleepy */
-  body[data-scene="idle"] .lid { animation: none; transform: scaleY(.65); }
-  body[data-scene="idle"] #owl { animation: breathe 5s ease-in-out infinite; }
-  body[data-scene="idle"] .z { animation: zz 3s ease-in-out infinite; opacity: 0; }
-  body[data-scene="idle"] .z2 { animation-delay: 1s; } body[data-scene="idle"] .z3 { animation-delay: 2s; }
-  @keyframes zz { 0% { opacity: 0; transform: translate(0,0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(14px,-22px); } }
+  /* question: a bubble bobs */
+  .bubble { transform-origin: 108px 100px; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-4px) scale(1.04); } }
 
-  /* asking: little bounce and a question bubble */
-  body[data-phase="ask"] .bubble { animation: bob 1.4s ease-in-out infinite; transform-origin: 50% 100%; }
-  @keyframes bob { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.05); } }
+  /* hello: the owl waves */
+  .s-hello .wing-r { animation: wave .9s ease-in-out var(--d) infinite alternate; }
+  @keyframes wave { from { transform: rotate(-35deg); } to { transform: rotate(-70deg); } }
 
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
-  }
+  /* idle: sleepy owl, floating z's */
+  .s-idle .owl { animation: breathe 4s ease-in-out infinite; }
+  .enter.s-idle .owl { animation: enter .75s cubic-bezier(.3, 1.35, .5, 1) .3s both, breathe 4s ease-in-out 1.1s infinite; }
+  @keyframes breathe { 50% { transform: scale(1.015, .985); } }
+  .s-idle .head { animation: nod 4s ease-in-out infinite; }
+  @keyframes nod { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(-6deg) translateY(1px); } }
+  .s-idle .look { animation: none; transform: translate(0, 1.5px); }
+  .s-idle .lid { animation: none; transform: scaleY(.7); }
+  .s-idle .zzz { opacity: 1; }
+  .z { opacity: 0; animation: zz 3s ease-in-out infinite; }
+  .z2 { animation-delay: 1s; } .z3 { animation-delay: 2s; }
+  @keyframes zz { 0% { opacity: 0; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -18px); } }
+
+  /* done: one happy hop */
+  .done .scene * { animation: none !important; }
+  .done .owl { animation: happy .42s ease-in-out 2 !important; }
+  @keyframes happy { 50% { transform: translateY(-9px) scaleY(1.04); } }
+  .done .head { transform: rotate(-6deg); }
+  .done .wing-r { transform: rotate(-14deg); }
+  .done .wing-l { transform: none; }
+
+  @media (prefers-reduced-motion: reduce) { .pop, .pop::after, .scene * { animation: none !important; } }
 </style>
 </head>
-<body data-scene="hello" data-phase="start" data-level="calm">
-<main class="card">
-  <header>
-    <span class="conn" id="conn" title="connection"></span>
-    <span class="brand">whos-there</span>
-    <span class="project" id="project"></span>
-    <button id="sound" type="button" aria-pressed="false" title="Play a knock sound when an agent asks">🔇 sound</button>
-  </header>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="clay" cx=".32" cy=".26" r=".85">
+      <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset=".68" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".3"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.3" flood-color="#3a1a08" flood-opacity=".28"/>
+    </filter>
+    <!-- matte clay: each shape is lit as a soft puffy surface, light from the top-left -->
+    <filter id="depth" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope="1.3" intercept=".02"/><feFuncG type="linear" slope="1.3" intercept=".02"/><feFuncB type="linear" slope="1.3" intercept=".02"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="lit"/>
+      <feSpecularLighting in="h" surfaceScale="6" specularConstant=".42" specularExponent="16" lighting-color="#fff4e6" result="s"><feDistantLight azimuth="225" elevation="58"/></feSpecularLighting>
+      <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3=".5" result="out"/>
+      <feComposite in="out" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="depth-s" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.4" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="3.5" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope="1.3" intercept=".02"/><feFuncG type="linear" slope="1.3" intercept=".02"/><feFuncB type="linear" slope="1.3" intercept=".02"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="lit"/>
+      <feSpecularLighting in="h" surfaceScale="3.5" specularConstant=".5" specularExponent="18" lighting-color="#fff" result="s"><feDistantLight azimuth="225" elevation="58"/></feSpecularLighting>
+      <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3=".55" result="out"/>
+      <feComposite in="out" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <!-- the same clay, with a soft velvety edge for the owl's feathers -->
+    <filter id="plush" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.4" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+      <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope="1.3" intercept=".02"/><feFuncG type="linear" slope="1.3" intercept=".02"/><feFuncB type="linear" slope="1.3" intercept=".02"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="lit"/>
+      <feSpecularLighting in="h" surfaceScale="6" specularConstant=".38" specularExponent="14" lighting-color="#fff4e6" result="s"><feDistantLight azimuth="225" elevation="58"/></feSpecularLighting>
+      <feComposite in="lit" in2="s" operator="arithmetic" k2="1" k3=".45" result="out"/>
+      <feComposite in="out" in2="SourceAlpha" operator="in" result="clay"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="noise"/>
+      <feDisplacementMap in="clay" in2="noise" scale=".8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <clipPath id="globeclip"><circle cx="110" cy="96" r="21"/></clipPath>
+  </defs>
+</svg>
 
-  <svg class="stage" viewBox="0 0 360 250" role="img" aria-labelledby="title">
-    <!-- ground -->
-    <ellipse cx="180" cy="232" rx="160" ry="8" fill="var(--line)"/>
-
-    <!-- ===== props (right side) ===== -->
-    <!-- knock: a door with a folder sign -->
-    <g class="prop prop-knock">
-      <g class="door">
-        <rect x="236" y="70" width="86" height="160" rx="6" fill="var(--prop)"/>
-        <rect x="246" y="82" width="66" height="62" rx="4" fill="none" stroke="var(--prop-dark)" stroke-width="3"/>
-        <rect x="246" y="154" width="66" height="64" rx="4" fill="none" stroke="var(--prop-dark)" stroke-width="3"/>
-        <circle cx="306" cy="152" r="5" fill="var(--beak)"/>
-        <path d="M262 100h14l5 6h17a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3h-36a3 3 0 0 1-3-3v-28a3 3 0 0 1 3-3z" fill="var(--warn)"/>
-      </g>
-      <g class="knocks" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700" font-size="13" fill="var(--ink)">
-        <text x="188" y="104">knock</text>
-        <text x="194" y="122">knock</text>
-      </g>
-    </g>
-
-    <!-- document (read / write) -->
-    <g class="prop prop-doc">
-      <rect x="246" y="92" width="76" height="98" rx="6" fill="var(--paper)" stroke="var(--prop-dark)" stroke-width="2"/>
-      <path d="M302 92v16h20" fill="none" stroke="var(--prop-dark)" stroke-width="2"/>
-      <g stroke="var(--prop-dark)" stroke-width="4" stroke-linecap="round">
-        <line x1="258" y1="122" x2="308" y2="122"/>
-        <line class="readline" x1="258" y1="136" x2="300" y2="136" stroke="var(--agent)"/>
-        <line x1="258" y1="150" x2="310" y2="150"/>
-        <line x1="258" y1="164" x2="292" y2="164"/>
-      </g>
-    </g>
-    <g class="prop prop-read"></g>
-    <g class="prop prop-write">
-      <g class="pencil">
-        <rect x="286" y="150" width="14" height="52" rx="2" fill="var(--warn)" transform="rotate(35 293 176)" style="transform-box: view-box"/>
-        <path d="M268 194l4 14 10-8z" fill="var(--prop-dark)"/>
-      </g>
-    </g>
-
-    <!-- create -->
-    <g class="prop prop-create">
-      <g class="newdoc">
-        <rect x="246" y="92" width="76" height="98" rx="6" fill="var(--paper)" stroke="var(--calm)" stroke-width="2.5"/>
-        <path d="M284 122v40M264 142h40" stroke="var(--calm)" stroke-width="6" stroke-linecap="round"/>
-      </g>
-      <path class="sparkle s1" d="M240 80l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="var(--warn)"/>
-      <path class="sparkle s2" d="M330 100l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--warn)"/>
-      <path class="sparkle s3" d="M318 200l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="var(--warn)"/>
-    </g>
-
-    <!-- delete: a bin -->
-    <g class="prop prop-delete">
-      <g class="falling">
-        <rect x="262" y="96" width="42" height="52" rx="4" fill="var(--paper)" stroke="var(--prop-dark)" stroke-width="2"/>
-        <line x1="270" y1="112" x2="296" y2="112" stroke="var(--prop-dark)" stroke-width="3"/>
-        <line x1="270" y1="124" x2="292" y2="124" stroke="var(--prop-dark)" stroke-width="3"/>
-      </g>
-      <path d="M248 162h72l-8 68h-56z" fill="var(--danger)"/>
-      <g stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round">
-        <line x1="270" y1="176" x2="272" y2="218"/><line x1="284" y1="176" x2="284" y2="218"/><line x1="298" y1="176" x2="296" y2="218"/>
-      </g>
-      <g class="lid-bin">
-        <rect x="242" y="150" width="84" height="12" rx="4" fill="var(--danger)" style="filter:brightness(.85)"/>
-        <rect x="274" y="142" width="20" height="10" rx="3" fill="var(--danger)" style="filter:brightness(.85)"/>
-      </g>
-    </g>
-
-    <!-- command: terminal -->
-    <g class="prop prop-command">
-      <rect x="226" y="96" width="120" height="92" rx="10" fill="var(--term)"/>
-      <circle cx="240" cy="108" r="3.5" fill="#ff5f57"/><circle cx="251" cy="108" r="3.5" fill="#febc2e"/><circle cx="262" cy="108" r="3.5" fill="#28c840"/>
-      <text x="238" y="136" font-family="ui-monospace, Menlo, monospace" font-size="15" font-weight="700" fill="#9be39b">&gt;</text>
-      <svg x="252" y="124" width="70" height="18" overflow="hidden"><rect class="typed" x="0" y="4" width="70" height="8" rx="3" fill="#cfd5df"/></svg>
-      <rect class="cursor" x="324" y="126" width="8" height="14" fill="#cfd5df"/>
-      <rect x="238" y="152" width="50" height="7" rx="3" fill="#6b7280"/>
-      <rect x="238" y="166" width="78" height="7" rx="3" fill="#6b7280"/>
-    </g>
-
-    <!-- web: globe -->
-    <g class="prop prop-web">
-      <circle cx="284" cy="146" r="50" fill="var(--paper)" stroke="var(--agent)" stroke-width="4"/>
-      <ellipse class="meridian" cx="284" cy="146" rx="24" ry="50" fill="none" stroke="var(--agent)" stroke-width="3"/>
-      <ellipse class="meridian m2" cx="284" cy="146" rx="24" ry="50" fill="none" stroke="var(--agent)" stroke-width="3" opacity=".5"/>
-      <line x1="234" y1="146" x2="334" y2="146" stroke="var(--agent)" stroke-width="3"/>
-      <path d="M242 122h84M242 170h84" stroke="var(--agent)" stroke-width="2.5" opacity=".6"/>
-    </g>
-
-    <!-- tool: plug + socket -->
-    <g class="prop prop-tool">
-      <rect x="296" y="112" width="44" height="72" rx="10" fill="var(--prop)"/>
-      <rect x="306" y="134" width="6" height="12" rx="2" fill="var(--prop-dark)"/><rect x="324" y="134" width="6" height="12" rx="2" fill="var(--prop-dark)"/>
-      <g class="plug">
-        <rect x="244" y="126" width="40" height="44" rx="8" fill="var(--agent)"/>
-        <rect x="284" y="134" width="12" height="6" rx="2" fill="var(--prop-dark)"/><rect x="284" y="156" width="12" height="6" rx="2" fill="var(--prop-dark)"/>
-        <path d="M244 148c-14 0-14 30-30 34" fill="none" stroke="var(--agent)" stroke-width="5" stroke-linecap="round"/>
-      </g>
-      <path class="spark" d="M298 96l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="var(--warn)"/>
-    </g>
-
-    <!-- search: magnifier -->
-    <g class="prop prop-search">
-      <g class="glass">
-        <circle cx="270" cy="130" r="30" fill="var(--paper)" fill-opacity=".6" stroke="var(--agent)" stroke-width="7"/>
-        <line x1="292" y1="152" x2="318" y2="180" stroke="var(--agent)" stroke-width="10" stroke-linecap="round"/>
-      </g>
-    </g>
-
-    <!-- agent: little helper owls -->
-    <g class="prop prop-agent">
-      <g class="owlet o1"><ellipse cx="248" cy="208" rx="16" ry="20" fill="var(--owl)"/><circle cx="242" cy="202" r="6" fill="#fff"/><circle cx="254" cy="202" r="6" fill="#fff"/><circle cx="243" cy="203" r="2.6" fill="#222"/><circle cx="255" cy="203" r="2.6" fill="#222"/><rect x="234" y="214" width="28" height="5" rx="2" class="scarf"/></g>
-      <g class="owlet o2"><ellipse cx="290" cy="208" rx="16" ry="20" fill="var(--owl)"/><circle cx="284" cy="202" r="6" fill="#fff"/><circle cx="296" cy="202" r="6" fill="#fff"/><circle cx="285" cy="203" r="2.6" fill="#222"/><circle cx="297" cy="203" r="2.6" fill="#222"/><rect x="276" y="214" width="28" height="5" rx="2" class="scarf"/></g>
-      <g class="owlet o3"><ellipse cx="332" cy="208" rx="16" ry="20" fill="var(--owl)"/><circle cx="326" cy="202" r="6" fill="#fff"/><circle cx="338" cy="202" r="6" fill="#fff"/><circle cx="327" cy="203" r="2.6" fill="#222"/><circle cx="339" cy="203" r="2.6" fill="#222"/><rect x="318" y="214" width="28" height="5" rx="2" class="scarf"/></g>
-    </g>
-
-    <!-- other: gear -->
-    <g class="prop prop-other">
-      <g class="gear">
-        <circle cx="284" cy="146" r="34" fill="none" stroke="var(--prop-dark)" stroke-width="16" stroke-dasharray="13 9"/>
-        <circle cx="284" cy="146" r="26" fill="var(--prop)"/>
-        <circle cx="284" cy="146" r="10" fill="var(--card)"/>
-      </g>
-    </g>
-
-    <!-- done -->
-    <g class="prop prop-done">
-      <g class="check"><circle cx="284" cy="140" r="40" fill="var(--calm)"/><path d="M266 140l12 13 24-26" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></g>
-    </g>
-
-    <!-- hello -->
-    <g class="prop prop-hello" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700">
-      <text x="236" y="120" font-size="26" fill="var(--ink)">hoo!</text>
-      <text x="236" y="146" font-size="14" fill="var(--muted)">watching for</text>
-      <text x="236" y="164" font-size="14" fill="var(--muted)">knocks…</text>
-    </g>
-
-    <!-- ===== the owl ===== -->
-    <g id="owl">
-      <ellipse cx="120" cy="230" rx="52" ry="6" fill="#000" opacity=".08"/>
-      <!-- ear tufts -->
-      <path d="M72 78l-6-30 28 20z" fill="var(--owl-dark)"/>
-      <path d="M168 78l6-30-28 20z" fill="var(--owl-dark)"/>
-      <!-- body -->
-      <path d="M120 58c44 0 66 34 66 82 0 52-26 88-66 88s-66-36-66-88c0-48 22-82 66-82z" fill="var(--owl)"/>
-      <!-- belly -->
-      <ellipse cx="120" cy="178" rx="40" ry="44" fill="var(--belly)"/>
-      <g fill="none" stroke="var(--owl)" stroke-width="2.5" stroke-linecap="round" opacity=".55">
-        <path d="M100 160q6 6 12 0M126 160q6 6 12 0M112 176q6 6 12 0M100 192q6 6 12 0M126 192q6 6 12 0M112 208q6 6 12 0"/>
-      </g>
-      <!-- wings -->
-      <path class="wing-l" d="M60 128c-14 18-14 56 4 78 8-18 10-54-4-78z" fill="var(--owl-dark)"/>
-      <path class="wing-r" d="M180 128c14 18 14 56-4 78-8-18-10-54 4-78z" fill="var(--owl-dark)"/>
-      <!-- face -->
-      <circle cx="96" cy="112" r="30" fill="var(--face)"/>
-      <circle cx="144" cy="112" r="30" fill="var(--face)"/>
-      <circle cx="96" cy="112" r="21" fill="#fff"/>
-      <circle cx="144" cy="112" r="21" fill="#fff"/>
-      <g class="pupils" style="transform: translate(3px,1px)">
-        <g class="pupil"><circle cx="96" cy="112" r="10" fill="#1f1b16"/><circle cx="99" cy="108" r="3" fill="#fff"/></g>
-        <g class="pupil"><circle cx="144" cy="112" r="10" fill="#1f1b16"/><circle cx="147" cy="108" r="3" fill="#fff"/></g>
-      </g>
-      <ellipse class="lid" cx="96" cy="112" rx="22" ry="22" fill="var(--owl)"/>
-      <ellipse class="lid" cx="144" cy="112" rx="22" ry="22" fill="var(--owl)"/>
-      <!-- beak -->
-      <path d="M120 122l-9 11 9 14 9-14z" fill="var(--beak)"/>
-      <!-- scarf in the agent's colour -->
-      <path class="scarf" d="M70 148c30 14 70 14 100 0l3 13c-34 16-72 16-106 0z"/>
-      <path class="scarf-dark" d="M146 160l16 48-14 3-12-44z"/>
-      <!-- feet -->
-      <g fill="var(--beak)"><path d="M98 224h18l-3 6h-12z"/><path d="M124 224h18l-3 6h-12z"/></g>
-    </g>
-
-    <!-- question bubble when the agent is asking -->
-    <g class="bubble">
-      <path d="M172 20h44a12 12 0 0 1 12 12v22a12 12 0 0 1-12 12h-24l-14 12 3-12h-9a12 12 0 0 1-12-12v-22a12 12 0 0 1 12-12z" fill="var(--card)" stroke="var(--agent)" stroke-width="3"/>
-      <text x="194" y="53" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="800" font-size="26" fill="var(--agent)">?</text>
-    </g>
-
-    <!-- sleeping -->
-    <g class="zzz" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="800" fill="var(--muted)">
-      <text class="z z1" x="176" y="70" font-size="14">z</text>
-      <text class="z z2" x="186" y="56" font-size="18">z</text>
-      <text class="z z3" x="198" y="40" font-size="22">z</text>
-    </g>
-  </svg>
-
-  <section class="caption" aria-live="polite">
-    <span class="pill" id="pill">ready</span>
-    <h1 id="title">Waiting for an agent</h1>
-    <span class="target" id="target">Start a session and the owl will show what it asks for.</span>
-  </section>
-
-  <ul class="history" id="history"><li class="empty">Nothing yet.</li></ul>
-</main>
+<div class="pop enter s-hello green" id="pop" role="status" aria-live="polite">
+  <div class="stage" id="stage"></div>
+  <div class="text">
+    <div class="meta"><span class="tag" id="tag">Ready</span><span class="agent" id="agent"></span></div>
+    <div class="headline" id="headline">Waiting for an agent</div>
+    <div class="target" id="target">Start a session and the owl will show what it asks for.</div>
+  </div>
+</div>
+<div class="bar">
+  <span class="conn" id="conn" title="Connection to the local viewer"></span>
+  <span class="project" id="project">whos-there</span>
+  <button id="sound" type="button" aria-pressed="false" title="Play a soft knock when an agent asks">🔇 Sound</button>
+  <button id="recent" type="button" aria-expanded="false">Recent</button>
+</div>
+<ul class="history" id="history" hidden><li class="empty">Nothing yet.</li></ul>
 
 <script>
 (() => {
   'use strict';
 
-  // Colours are a theme, not a logo: any agent name works, unknown names get a stable colour.
-  const AGENTS = {
-    claude:   { name: 'Claude',   color: '#d97a4a' },
-    codex:    { name: 'Codex',    color: '#3ba776' },
-    gpt:      { name: 'GPT',      color: '#3ba776' },
-    gemini:   { name: 'Gemini',   color: '#4c8bf5' },
-    cursor:   { name: 'Cursor',   color: '#6f6f7a' },
-    copilot:  { name: 'Copilot',  color: '#8a5cf6' },
-    opencode: { name: 'OpenCode', color: '#e0a030' },
-    aider:    { name: 'Aider',    color: '#14b8a6' },
+  /* ---------- how careful to be ---------- */
+  const RISK = {
+    green: { label: 'Routine', scarf: '#3aa76d' },
+    amber: { label: 'Have a look', scarf: '#f08c2a' },
+    red: { label: 'Look carefully', scarf: '#e0473c' },
   };
-  const FALLBACK = ['#d1608a', '#5a9bd4', '#c58b2b', '#6aa84f', '#9b6bd6', '#2aa198'];
+  const RISK_OF = {
+    read: 'green', search: 'green', write: 'green', create: 'green', agent: 'green', plan: 'green',
+    command: 'amber', web: 'amber', tool: 'amber', other: 'amber', knock: 'amber',
+    delete: 'red', push: 'red', admin: 'red',
+  };
+  // [asking, working, finished]
+  const VERBS = {
+    read: ['Wants to read a file', 'Reading a file', 'Read a file'],
+    search: ['Wants to search your files', 'Searching your files', 'Searched your files'],
+    write: ['Wants to edit a file', 'Editing a file', 'Edited a file'],
+    create: ['Wants to create a new file', 'Creating a new file', 'Created a new file'],
+    delete: ['Wants to delete files', 'Deleting files', 'Deleted files'],
+    command: ['Wants to run a command', 'Running a command', 'Ran a command'],
+    web: ['Wants to go online', 'Looking something up online', 'Went online'],
+    tool: ['Wants to use a connected app', 'Using a connected app', 'Used a connected app'],
+    agent: ['Wants to start a helper agent', 'Working with a helper agent', 'Helper agent finished'],
+    plan: ['Has a plan and wants to start', 'Planning', 'Plan approved'],
+    push: ['Wants to send your code online', 'Sending your code online', 'Sent your code online'],
+    admin: ['Wants to run an admin command', 'Running an admin command', 'Ran an admin command'],
+    other: ['Wants your OK', 'Working', 'Finished'],
+  };
+  const SCENE_OF = { write: 'edit', tool: 'app' };
+  const KNOCKABLE = ['read', 'search', 'write', 'create'];
 
-  function agentInfo(id) {
+  function agentName(id) {
     const key = String(id || 'agent').toLowerCase();
-    if (AGENTS[key]) return AGENTS[key];
-    let h = 0; for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const name = key === 'agent' ? 'Your agent' : key.charAt(0).toUpperCase() + key.slice(1);
-    return { name, color: FALLBACK[h % FALLBACK.length] };
+    const known = { claude: 'Claude', codex: 'Codex', gpt: 'GPT', gemini: 'Gemini', cursor: 'Cursor', copilot: 'Copilot', opencode: 'OpenCode', aider: 'Aider' };
+    if (known[key]) return known[key];
+    return key === 'agent' ? 'Your agent' : key.charAt(0).toUpperCase() + key.slice(1);
   }
 
-  // [asks to …, is …]
-  const VERBS = {
-    read:    ['read a file', 'reading a file'],
-    search:  ['search your files', 'searching your files'],
-    write:   ['edit a file', 'editing a file'],
-    create:  ['create a new file', 'creating a new file'],
-    delete:  ['delete something', 'deleting something'],
-    command: ['run a command', 'running a command'],
-    web:     ['go on the internet', 'browsing the internet'],
-    tool:    ['use a connected app', 'using a connected app'],
-    agent:   ['start a helper agent', 'working with a helper agent'],
-    other:   ['do something', 'working'],
+  /* ---------- drawing ---------- */
+  // C: clay shape (small: tighter lighting for little parts), F: owl feathers, S: scarf
+  const C = (tag, a, fill, small) => `<${tag} ${a} fill="${fill}" filter="url(#${small ? 'depth-s' : 'depth'})"/>`;
+  const F = (tag, a, fill) => `<${tag} ${a} fill="${fill}" filter="url(#plush)"/>`;
+  const S = (tag, a, small) => `<${tag} ${a} class="scarf" filter="url(#${small ? 'depth-s' : 'depth'})"/>`;
+  const BROWN = '#8b5437', WING = '#74432c', TUFT = '#7a462e', CREAM = '#f4e4cd', BELLY = '#f5e6d0', GOLD = '#f2a03c';
+  const star = (x, y, cls) => `<path class="spark ${cls}" d="M${x} ${y - 4.5}q1 3.5 4.5 4.5q-3.5 1-4.5 4.5q-1-3.5-4.5-4.5q3.5-1 4.5-4.5z" fill="#f9c74f"/>`;
+
+  function owl() {
+    return `
+<ellipse class="shadow" cx="50" cy="127.5" rx="26" ry="3.4"/>
+<g class="owl"><g class="owl-body" filter="url(#soft)">
+  ${C('ellipse', 'cx="42" cy="125" rx="6.5" ry="3.4"', GOLD, 1)}
+  <g class="foot-r">${C('ellipse', 'cx="58" cy="125" rx="6.5" ry="3.4"', GOLD, 1)}</g>
+  <g class="wing-l">${F('ellipse', 'cx="25" cy="100" rx="8" ry="16" transform="rotate(14 25 100)"', WING)}</g>
+  ${F('ellipse', 'cx="50" cy="99" rx="27" ry="27"', BROWN)}
+  ${F('ellipse', 'cx="50" cy="106" rx="17" ry="17"', BELLY)}
+  <path d="M42 101.5q4 3 8 0M50 101.5q4 3 8 0M46 109.5q4 3 8 0" stroke="#d8c0a0" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+  <g class="head">
+    ${F('path', 'd="M24 53Q19 32 33 39Q31 45 37 49Z"', TUFT)}
+    ${F('path', 'd="M76 53Q81 32 67 39Q69 45 63 49Z"', TUFT)}
+    ${F('ellipse', 'cx="50" cy="64" rx="30" ry="26"', BROWN)}
+    <path d="M45 41q2-6 6-1M51 40q4-5 6 1" stroke="${BROWN}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${C('circle', 'cx="38.5" cy="65" r="14"', CREAM)}
+    ${C('circle', 'cx="61.5" cy="65" r="14"', CREAM)}
+    ${F('path', 'd="M43 47Q50 51 57 47Q54.5 55 50 60Q45.5 55 43 47Z"', BROWN)}
+    ${C('circle', 'cx="39" cy="66" r="10.2"', '#fffdf9', 1)}
+    ${C('circle', 'cx="61" cy="66" r="10.2"', '#fffdf9', 1)}
+    <g class="look">
+      <circle cx="39.6" cy="66.6" r="7.6" fill="#4a2a1a"/><circle cx="60.4" cy="66.6" r="7.6" fill="#4a2a1a"/>
+      <circle cx="39.6" cy="66.6" r="4.6" fill="#140906"/><circle cx="60.4" cy="66.6" r="4.6" fill="#140906"/>
+      <circle cx="36.8" cy="63.4" r="2.9" fill="#fff"/><circle cx="57.6" cy="63.4" r="2.9" fill="#fff"/>
+      <circle cx="42.3" cy="69.4" r="1.2" fill="#fff" opacity=".85"/><circle cx="63.1" cy="69.4" r="1.2" fill="#fff" opacity=".85"/>
+    </g>
+    <ellipse class="lid" cx="39" cy="66" rx="11" ry="11" fill="#ecd7b9"/>
+    <ellipse class="lid" cx="61" cy="66" rx="11" ry="11" fill="#ecd7b9"/>
+    ${C('path', 'd="M45 73Q50 70.5 55 73Q53.5 80 50 83Q46.5 80 45 73Z"', GOLD, 1)}
+    <ellipse cx="28.5" cy="77.5" rx="4.5" ry="2.6" fill="#f08c6e" opacity=".42"/>
+    <ellipse cx="71.5" cy="77.5" rx="4.5" ry="2.6" fill="#f08c6e" opacity=".42"/>
+    <path class="sweat" d="M80 44q-3.5 5.5 0 7.5q3.5-2 0-7.5z" fill="#9fd3f5" stroke="#6fb7e6" stroke-width=".8"/>
+  </g>
+  <g filter="url(#soft)">
+    ${S('path', 'd="M22 85Q50 98 78 85Q81 90 78 95Q50 108 22 95Q19 90 22 85Z"')}
+    <path d="M34 93.5q1 4 0 7M44 96.5q1 4 0 7M56 96.5q1 4 0 7M66 93.5q1 4 0 7" stroke="#000" stroke-opacity=".12" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <g class="ends">
+      ${S('rect', 'x="55" y="95" width="9" height="19" rx="4.2" transform="rotate(10 59 95)"', 1)}
+      ${S('rect', 'x="62" y="95" width="8" height="15" rx="4" transform="rotate(-8 66 95)"', 1)}
+      ${S('ellipse', 'cx="60" cy="97" rx="5.5" ry="4.5"', 1)}
+    </g>
+  </g>
+  <g class="wing-r" filter="url(#soft)">${F('ellipse', 'cx="75" cy="101" rx="8" ry="15.5" transform="rotate(-14 75 101)"', WING)}</g>
+</g></g>`;
+  }
+
+  const PAGE = (cls = '') => `
+<g class="${cls}"><g filter="url(#soft)">
+  ${C('path', 'd="M93 62h26l11 11v48a3 3 0 0 1-3 3H93a3 3 0 0 1-3-3V65a3 3 0 0 1 3-3z"', '#fffdf8', 1)}
+  <path d="M119 62v8a3 3 0 0 0 3 3h8z" fill="#eadfcc"/>
+  <g fill="#e3d5bf"><rect x="95" y="80" width="28" height="3" rx="1.5"/><rect x="95" y="87" width="22" height="3" rx="1.5"/><rect x="95" y="94" width="26" height="3" rx="1.5"/><rect x="95" y="108" width="18" height="3" rx="1.5"/><rect x="95" y="115" width="24" height="3" rx="1.5"/></g>
+</g></g>`;
+
+  const TERMINAL = (red) => `
+<ellipse class="shadow" cx="110" cy="124" rx="26" ry="2.8"/>
+<g filter="url(#soft)">
+  ${C('rect', 'x="84" y="74" width="52" height="46" rx="7"', red ? '#3a2326' : '#2b2f3a')}
+  <path d="M84 84v-3a7 7 0 0 1 7-7h38a7 7 0 0 1 7 7v3z" fill="${red ? '#e0473c' : '#3b4150'}"/>
+  <circle cx="90.5" cy="79" r="1.6" fill="#f26b5b"/><circle cx="95.5" cy="79" r="1.6" fill="#f5c04f"/><circle cx="100.5" cy="79" r="1.6" fill="#5cc571"/>
+  <path d="M90 94l4 3-4 3" stroke="${red ? '#ff9d92' : '#8fe3a5'}" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect class="typed" x="97" y="95.3" width="28" height="3.6" rx="1.8" fill="#cfd5df"/>
+  <rect class="cursor" x="127" y="94" width="2.4" height="6.2" rx=".6" fill="${red ? '#ff9d92' : '#8fe3a5'}"/>
+  <rect x="90" y="105" width="22" height="3" rx="1.5" fill="#6b7385"/><rect x="90" y="111" width="14" height="3" rx="1.5" fill="#6b7385"/>
+</g>
+${red ? '<g class="badge"><circle cx="131" cy="74" r="8" fill="#e0473c" stroke="#fff" stroke-width="2"/><path d="M131 69.6v5.4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="131" cy="78.4" r="1.4" fill="#fff"/></g>' : ''}`;
+
+  const miniOwl = (cls, x, y, w) => `<g class="mini ${cls}"><svg x="${x}" y="${y}" width="${w}" height="${w * 1.42}" viewBox="14 30 72 102">${owl()}</svg></g>`;
+
+  const PROPS = {
+    knock: () => `
+<ellipse class="shadow" cx="111" cy="128" rx="28" ry="3"/>
+<g class="folder" filter="url(#soft)">
+  ${C('path', 'd="M88 70h15l5 6h25a3 3 0 0 1 3 3v44a3 3 0 0 1-3 3H88a3 3 0 0 1-3-3V73a3 3 0 0 1 3-3z"', '#ec9a2c')}
+  ${C('rect', 'x="90" y="76" width="40" height="26" rx="2"', '#fffaf0')}
+  <rect x="94" y="81" width="7" height="6" rx="1" fill="#f6b04a"/><rect x="104" y="82" width="20" height="2.4" rx="1.2" fill="#f6c27a"/><rect x="104" y="87" width="14" height="2.4" rx="1.2" fill="#f6c27a"/>
+  ${C('path', 'd="M85 88a3 3 0 0 1 3-3h45a3 3 0 0 1 3 3v35a3 3 0 0 1-3 3H88a3 3 0 0 1-3-3z"', '#f9b847')}
+  <rect x="91" y="92" width="18" height="3" rx="1.5" fill="#fff3d6"/>
+</g>
+<g class="impact" stroke="#e0782a" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M97 97l-1.5-5M101 98.5l3.5-4M103 103l5-1"/></g>`,
+    read: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>${PAGE()}<rect class="hl" x="93" y="78" width="34" height="7" rx="2" style="fill:var(--scarf)" opacity=".3"/>`,
+    search: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>${PAGE()}
+      <g class="glass"><circle cx="110" cy="88" r="9" fill="#fff" fill-opacity=".35" stroke="#5b4636" stroke-width="3"/><path d="M116.5 94.5l7 7" stroke="#5b4636" stroke-width="4.5" stroke-linecap="round"/><circle cx="107" cy="85" r="2.5" fill="#fff" opacity=".75"/></g>`,
+    edit: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>${PAGE()}
+      <rect class="newline" x="95" y="101" width="24" height="3" rx="1.5" fill="#bfa98a"/>
+      <g class="pen"><g transform="rotate(35 95 102)">
+        <path d="M95 102l-2.6-6h5.2z" fill="#f2c99a"/><path d="M95 102l-.9-2.2h1.8z" fill="#5b4636"/>
+        ${C('rect', 'x="92.4" y="78" width="5.2" height="18" rx=".8"', '#f9c74f', 1)}
+        <rect x="92.4" y="76.4" width="5.2" height="1.8" fill="#b8bcc4"/><rect x="92.4" y="73" width="5.2" height="3.6" rx="1.6" fill="#e88b9a"/>
+      </g></g>`,
+    create: () => `<ellipse class="shadow" cx="110" cy="126" rx="22" ry="2.6"/>
+      <g class="newpage">${PAGE()}<circle cx="127" cy="113" r="8" style="fill:var(--scarf)" stroke="#fff" stroke-width="2"/><path d="M127 109v8M123 113h8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></g>
+      ${star(87, 64, 'a')}${star(133, 58, 'b')}${star(136, 86, 'c')}`,
+    plan: () => `<ellipse class="shadow" cx="110" cy="126" rx="23" ry="2.6"/>
+      <g filter="url(#soft)">
+        ${C('rect', 'x="89" y="64" width="42" height="60" rx="5"', '#c98b55')}
+        ${C('rect', 'x="93" y="70" width="34" height="50" rx="2.5"', '#fffdf8', 1)}
+        ${C('rect', 'x="102" y="60" width="16" height="8" rx="2.5"', '#9aa0ab', 1)}
+        ${[80, 93, 106].map((y) => `<rect x="97" y="${y}" width="7" height="7" rx="1.8" fill="none" stroke="#cbb89b" stroke-width="1.4"/><rect x="107" y="${y + 2}" width="16" height="3" rx="1.5" fill="#e3d5bf"/>`).join('')}
+        ${[80, 93, 106].map((y, i) => `<path class="tick t${i + 1}" pathLength="1" d="M98 ${y + 3.6}l2.2 2.2 4.2-5.4" stroke="#3aa76d" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+      </g>`,
+    agent: () => `${miniOwl('m1', 84, 82, 24)}${miniOwl('m2', 109, 76, 27)}`,
+    command: () => TERMINAL(false),
+    admin: () => TERMINAL(true),
+    web: () => `<ellipse class="shadow" cx="110" cy="128" rx="16" ry="2.6"/>
+      <g class="globe-float"><g filter="url(#soft)">
+        <circle cx="110" cy="96" r="21" fill="#4f8fe6"/>
+        <g clip-path="url(#globeclip)"><g class="lands" fill="#5cc571">
+          ${[0, 42, 84].map((dx) => `<g transform="translate(${dx} 0)"><path d="M90 84q5-7 12-4t3 9-9 5-6-10z"/><path d="M106 98q6-3 9 2t-2 10-7-3 0-9z"/><path d="M118 80q5-2 7 2t-4 5-3-7z"/><path d="M94 108q4-1 5 3t-4 3-1-6z"/></g>`).join('')}
+        </g></g>
+        <circle cx="110" cy="96" r="21" fill="url(#clay)"/>
+        <ellipse cx="110" cy="96" rx="9" ry="21" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+        <path d="M89 96h42" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+      </g>
+      <g transform="translate(110 96) scale(1 .32) rotate(-12)"><g>
+        <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="2.6s" repeatCount="indefinite"/>
+        <circle cx="30" cy="0" r="3.6" style="fill:var(--scarf)" transform="scale(1 3.1)"/>
+      </g></g></g>`,
+    app: () => `<ellipse class="shadow" cx="114" cy="126" rx="22" ry="2.6"/>
+      <g filter="url(#soft)">${C('rect', 'x="116" y="80" width="18" height="34" rx="5"', '#efe6da')}
+        <rect x="121.6" y="90" width="2.4" height="6" rx="1" fill="#6d5f56"/><rect x="126.6" y="90" width="2.4" height="6" rx="1" fill="#6d5f56"/><circle cx="125" cy="104" r="2" fill="#6d5f56"/></g>
+      <g class="plug">
+        <path d="M80 124C92 124 88 98 104 97" stroke="#5b4636" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g filter="url(#soft)">${C('rect', 'x="101" y="87" width="13" height="19" rx="4"', '#4f8fe6', 1)}</g>
+        <rect x="114" y="91" width="4" height="2.4" rx="1" fill="#b8bcc4"/><rect x="114" y="99.6" width="4" height="2.4" rx="1" fill="#b8bcc4"/>
+      </g>
+      <g class="zap" stroke="#f9c74f" stroke-width="2" stroke-linecap="round"><path d="M117 86v-5M111 88l-3-3M123 88l3-3"/></g>`,
+    delete: () => `
+      <g class="drop"><g filter="url(#soft)">${C('path', 'd="M104 40h14l5 5v20a2 2 0 0 1-2 2h-17a2 2 0 0 1-2-2V42a2 2 0 0 1 2-2z"', '#fffdf8', 1)}
+        <rect x="106" y="50" width="12" height="2.4" rx="1.2" fill="#e3d5bf"/><rect x="106" y="55" width="9" height="2.4" rx="1.2" fill="#e3d5bf"/></g></g>
+      <ellipse class="shadow" cx="113" cy="127" rx="20" ry="2.6"/>
+      <g class="bin" filter="url(#soft)">
+        ${C('path', 'd="M97 96h32l-3 27a3 3 0 0 1-3 3h-20a3 3 0 0 1-3-3z"', '#e0473c')}
+        <path d="M106 102v18M113 102v18M120 102v18" stroke="#fff" stroke-opacity=".35" stroke-width="2.2" stroke-linecap="round"/>
+        <g class="bin-lid">${C('rect', 'x="94" y="89" width="38" height="6" rx="3"', '#c9362c', 1)}<rect x="107" y="85.5" width="12" height="4" rx="2" fill="#c9362c"/></g>
+      </g>`,
+    push: () => `<ellipse class="shadow" cx="106" cy="127" rx="22" ry="2.6"/>
+      <g filter="url(#soft)" opacity=".9"><path d="M118 52a7 7 0 0 1 13 2 5 5 0 0 1 0 10h-16a5 5 0 0 1 3-12z" fill="#fff"/></g>
+      <path class="trail" d="M104 100Q116 84 132 58" stroke="#e0473c" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <g filter="url(#soft)">
+        ${C('path', 'd="M87 102h11l4 4h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H87a3 3 0 0 1-3-3v-18a3 3 0 0 1 3-3z"', '#f9b847')}
+        <path d="M92 114l-3 3 3 3M100 114l3 3-3 3" stroke="#c97b14" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g class="plane"><g filter="url(#soft)">
+        <path d="M96 102l22-9-8 19-4-6z" fill="#fff" stroke="#c9d6ea" stroke-width=".8" stroke-linejoin="round"/>
+        <path d="M106 106l12-13-10 9z" fill="#d6e2f4"/>
+      </g></g>`,
+    other: () => `<g class="bubble" filter="url(#soft)">
+        ${C('path', 'd="M94 64h30a8 8 0 0 1 8 8v18a8 8 0 0 1-8 8h-14l-9 8 2-8h-9a8 8 0 0 1-8-8V72a8 8 0 0 1 8-8z"', '#fffdf8')}
+        <text x="109" y="90" text-anchor="middle" font-family="-apple-system, system-ui, sans-serif" font-weight="800" font-size="22" style="fill:var(--scarf)">?</text>
+      </g>`,
+    hello: () => `${star(96, 70, 'a')}${star(122, 60, 'b')}${star(116, 92, 'c')}`,
+    idle: () => `<g class="zzz" font-family="-apple-system, system-ui, sans-serif" font-weight="800" fill="#a48b7a">
+        <text class="z z1" x="84" y="58" font-size="12">z</text><text class="z z2" x="94" y="46" font-size="15">z</text><text class="z z3" x="106" y="34" font-size="18">z</text>
+      </g>`,
   };
-  const LEVEL = { delete: 'danger', command: 'warn', web: 'warn' };
 
+  /* ---------- state ---------- */
   const $ = (id) => document.getElementById(id);
-  const body = document.body;
+  const pop = $('pop');
   const params = new URLSearchParams(location.search);
-  if (params.has('clean')) body.classList.add('clean');
+  if (params.has('clean')) document.body.classList.add('clean');
 
+  let currentScene = '';
+  let enterTimer;
+
+  function sceneFor(e) {
+    if (e.phase === 'idle') return 'idle';
+    if (e.phase === 'start') return 'hello';
+    if (e.outside && KNOCKABLE.includes(e.kind)) return 'knock';
+    return SCENE_OF[e.kind] || e.kind || 'other';
+  }
+
+  function describe(e) {
+    const who = agentName(e.agent);
+    const scene = sceneFor(e);
+    const kind = VERBS[e.kind] ? e.kind : 'other';
+    const risk = RISK_OF[scene === 'knock' ? 'knock' : kind] || 'amber';
+    let [ask, doing, done] = VERBS[kind];
+    if (kind === 'web' && /^(Bash|PowerShell|shell|run_shell_command|exec_command)$/i.test(e.tool || '')) {
+      [ask, doing, done] = ['Wants to go online using a command', 'Going online with a command', 'Went online with a command'];
+    }
+    const where = scene === 'knock' ? ' outside your project' : '';
+    if (e.phase === 'start') return { scene, risk: 'green', tag: 'Hello', head: `${who} started a session`, target: e.project ? `in ${e.project}` : '' };
+    if (e.phase === 'idle') return { scene, risk: 'green', tag: 'Waiting', head: `${who} is waiting for you`, target: 'Your turn' };
+    if (e.phase === 'post') return { scene, risk, tag: 'Done', head: done + where, target: e.target };
+    if (e.phase === 'ask') {
+      const head = scene === 'knock' ? (e.kind === 'read' ? 'Wants to open a folder outside your project' : ask + where) : ask;
+      return { scene, risk, tag: RISK[risk].label, head, target: e.target };
+    }
+    return { scene, risk, tag: 'Working', head: doing + where, target: e.target };
+  }
+
+  function render(e) {
+    const d = describe(e);
+    const fresh = !currentScene;
+    if (d.scene !== currentScene || e.phase === 'post') {
+      clearTimeout(enterTimer);
+      pop.classList.remove('enter');
+      if (fresh) {
+        void pop.offsetWidth;
+        pop.classList.add('enter');
+        enterTimer = setTimeout(() => pop.classList.remove('enter'), 1800);
+      }
+      $('stage').innerHTML = `<svg class="scene" viewBox="0 0 140 140" aria-hidden="true">${(PROPS[d.scene] || PROPS.other)()}${owl()}</svg>`;
+      currentScene = d.scene;
+    }
+    pop.className = pop.className.split(' ').filter((c) => c === 'pop' || c === 'enter').join(' ');
+    pop.classList.add(`s-${d.scene}`, d.risk);
+    if (e.phase === 'ask') pop.classList.add('asking');
+    if (e.phase === 'post') pop.classList.add('done');
+    if (d.risk === 'red' && e.phase !== 'post') pop.classList.add('worried');
+    pop.style.setProperty('--scarf', RISK[d.risk].scarf);
+    $('tag').textContent = d.tag;
+    $('tag').classList.toggle('done', e.phase === 'post');
+    $('agent').textContent = agentName(e.agent);
+    $('headline').textContent = d.head;
+    $('target').textContent = d.target || '';
+    if (e.project) $('project').textContent = e.project;
+    document.title = e.phase === 'ask' ? `❓ ${d.head}` : 'whos-there';
+    return d;
+  }
+
+  /* ---------- sound ---------- */
   let soundOn = false;
   let audio;
   $('sound').addEventListener('click', () => {
     soundOn = !soundOn;
-    $('sound').textContent = soundOn ? '🔊 sound' : '🔇 sound';
+    $('sound').textContent = soundOn ? '🔊 Sound' : '🔇 Sound';
     $('sound').setAttribute('aria-pressed', String(soundOn));
     if (soundOn) { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); knockSound(); }
   });
@@ -466,47 +576,20 @@
     });
   }
 
-  function describe(e) {
-    const who = agentInfo(e.agent).name;
-    const [ask, doing] = VERBS[e.kind] || VERBS.other;
-    if (e.phase === 'start') return { pill: 'connected', title: `${who} started a session`, scene: 'hello' };
-    if (e.phase === 'idle') return { pill: 'idle', title: `${who} is waiting for you`, scene: 'idle' };
-    if (e.phase === 'post') return { pill: 'done', title: `${who} finished`, scene: 'done' };
-    if (e.outside) {
-      return e.phase === 'ask'
-        ? { pill: 'needs your ok', title: `${who} is knocking on a folder outside your project`, scene: 'knock' }
-        : { pill: 'outside project', title: `${who} is ${doing} outside your project`, scene: 'knock' };
-    }
-    return e.phase === 'ask'
-      ? { pill: 'needs your ok', title: `${who} wants to ${ask}`, scene: e.kind }
-      : { pill: 'working', title: `${who} is ${doing}`, scene: e.kind };
-  }
-
-  let lastAsk = 0;
-  function show(e, { record = true } = {}) {
-    const d = describe(e);
-    const info = agentInfo(e.agent);
-    document.documentElement.style.setProperty('--agent', info.color);
-    body.dataset.scene = d.scene;
-    body.dataset.phase = e.phase;
-    body.dataset.level = e.outside ? 'warn' : (e.phase === 'ask' || e.phase === 'pre') ? (LEVEL[e.kind] || 'calm') : 'calm';
-    $('pill').textContent = d.pill;
-    $('title').textContent = d.title;
-    $('target').textContent = e.target || '';
-    if (e.project) $('project').textContent = e.project;
-    document.title = e.phase === 'ask' ? `❓ ${d.title}` : 'whos-there';
-    if (e.phase === 'ask' && Date.now() - lastAsk > 800) { lastAsk = Date.now(); knockSound(); }
-    if (record && e.phase !== 'post') addHistory(e, d, info);
-  }
-
-  function addHistory(e, d, info) {
+  /* ---------- recent list ---------- */
+  $('recent').addEventListener('click', () => {
+    const list = $('history');
+    list.hidden = !list.hidden;
+    $('recent').setAttribute('aria-expanded', String(!list.hidden));
+  });
+  function addHistory(e, d) {
     const list = $('history');
     const empty = list.querySelector('.empty'); if (empty) empty.remove();
     const li = document.createElement('li');
-    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = info.color;
+    const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = RISK[d.risk].scarf;
     const t = document.createElement('span'); t.className = 't';
-    const b = document.createElement('b'); b.textContent = d.title;
-    t.append(b, e.target ? ' · ' + e.target : '');
+    const b = document.createElement('b'); b.textContent = d.head;
+    t.append(b, d.target ? ' · ' + d.target : '');
     const time = document.createElement('time');
     time.textContent = new Date(e.at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     li.append(dot, t, time);
@@ -514,55 +597,77 @@
     while (list.children.length > 30) list.lastChild.remove();
   }
 
-  // Fixed scene for screenshots: ?scene=delete&phase=ask&agent=claude&target=...
+  /* ---------- events ---------- */
+  // Claude Code sends a detailed permission event and then a plain "needs your permission"
+  // notification. Keep the detailed scene on screen instead of the vague one.
+  let lastDetailedAsk = 0;
+  function show(e, { record = true } = {}) {
+    if (e.phase === 'ask') {
+      const vague = (e.kind === 'other' || !e.kind) && !e.tool;
+      if (vague && Date.now() - lastDetailedAsk < 6000) return;
+      if (!vague) lastDetailedAsk = Date.now();
+    }
+    const d = render(e);
+    if (e.phase === 'ask') knockSound();
+    if (record && e.phase !== 'post' && e.phase !== 'pre') addHistory(e, d);
+  }
+
+  // A single scene, for screenshots: ?scene=delete&phase=ask&agent=claude&target=...
   if (params.has('scene')) {
-    const kind = params.get('scene');
-    const fixedPhase = { idle: 'idle', done: 'post', hello: 'start' }[kind];
-    show({
-      agent: params.get('agent') || 'claude', phase: fixedPhase || params.get('phase') || 'ask',
-      kind: kind === 'knock' ? (params.get('kind') || 'read') : kind,
-      outside: kind === 'knock', target: params.get('target') || '', project: params.get('project') || '',
-    }, { record: false });
+    const s = params.get('scene');
+    const kind = { knock: params.get('kind') || 'read', edit: 'write', app: 'tool', idle: 'other', hello: 'other' }[s] || s;
+    const phase = { idle: 'idle', hello: 'start' }[s] || params.get('phase') || 'ask';
+    render({ agent: params.get('agent') || 'claude', phase, kind, outside: s === 'knock', target: params.get('target') || '', project: params.get('project') || '' });
+    $('conn').classList.add('on');
     return;
   }
 
   // Offline demo (works from a plain file or a static host): ?demo
   const DEMO = [
     { phase: 'start' },
-    { phase: 'pre', kind: 'read', target: 'src/app.js' },
     { phase: 'ask', kind: 'write', target: 'src/app.js' },
-    { phase: 'ask', kind: 'read', target: '~/Documents/notes.txt', outside: true },
+    { phase: 'ask', kind: 'create', target: 'src/utils/dates.js' },
+    { phase: 'pre', kind: 'read', target: 'README.md' },
+    { phase: 'pre', kind: 'search', target: 'TODO' },
+    { phase: 'ask', kind: 'agent', target: 'Review the tests' },
+    { phase: 'ask', kind: 'plan', target: 'Approve the plan to begin' },
+    { phase: 'ask', kind: 'read', target: '~/Downloads/brand-assets', outside: true },
     { phase: 'ask', kind: 'command', target: 'npm test' },
     { phase: 'ask', kind: 'web', target: 'docs.example.com' },
-    { phase: 'ask', kind: 'create', target: 'src/new-feature.js' },
-    { phase: 'ask', kind: 'tool', target: 'calendar › create_event' },
-    { phase: 'pre', kind: 'search', target: 'TODO' },
-    { phase: 'pre', kind: 'agent', target: 'Explore the codebase' },
-    { phase: 'ask', kind: 'delete', target: 'rm -rf build/' },
-    { phase: 'post', kind: 'delete' },
+    { phase: 'ask', kind: 'tool', target: 'notion › search' },
+    { phase: 'ask', kind: 'delete', target: 'rm -rf dist' },
+    { phase: 'post', kind: 'delete', target: 'rm -rf dist' },
+    { phase: 'ask', kind: 'push', target: 'git push origin main' },
+    { phase: 'ask', kind: 'admin', target: 'sudo npm install -g …' },
     { phase: 'idle' },
   ];
   function runDemo() {
     $('conn').classList.add('on');
-    const agents = (params.get('agents') || 'claude,codex,gemini').split(',');
     let i = 0;
     const step = () => {
-      const s = DEMO[i % DEMO.length];
-      show({ agent: agents[Math.floor(i / 3) % agents.length], kind: 'other', target: '', project: 'demo-project', at: Date.now(), ...s });
+      show({ agent: params.get('agent') || 'claude', kind: 'other', target: '', project: 'demo-project', at: Date.now(), tool: 'demo', ...DEMO[i % DEMO.length] });
       i++;
     };
-    step(); setInterval(step, Number(params.get('delay')) || 3000);
+    step(); setInterval(step, Number(params.get('delay')) || 3400);
   }
   if (params.has('demo') || location.protocol === 'file:') { runDemo(); return; }
 
   // Live mode
+  render({ phase: 'idle', agent: 'agent' });
+  $('headline').textContent = 'Waiting for an agent';
+  $('target').textContent = 'Start a session and the owl will show what it asks for.';
+  $('tag').textContent = 'Ready';
   const source = new EventSource('/events');
   source.onopen = () => $('conn').classList.add('on');
   source.onerror = () => $('conn').classList.remove('on');
   source.addEventListener('history', (m) => {
-    try { JSON.parse(m.data).forEach((e) => show(e)); } catch (_) {}
+    try {
+      const past = JSON.parse(m.data);
+      past.forEach((e) => { if (e.phase !== 'pre' && e.phase !== 'post') addHistory(e, describe(e)); });
+      if (past.length) show(past[past.length - 1], { record: false });
+    } catch (_) { /* ignore */ }
   });
-  source.onmessage = (m) => { try { show(JSON.parse(m.data)); } catch (_) {} };
+  source.onmessage = (m) => { try { show(JSON.parse(m.data)); } catch (_) { /* ignore */ } };
 })();
 </script>
 </body>

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knock pop-up prototype</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #ece6df; color: #2b211c;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  .sub { margin: 0 0 16px; color: #6d5f56; font-size: 14px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; font-size: 13px; }
+  .controls .label { color: #6d5f56; margin-left: 6px; }
+  button { font: inherit; }
+  .btn { border: 1px solid #cbbcae; background: #fff; color: #2b211c; border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .chip { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbbcae; cursor: pointer; padding: 0; }
+  .chip[aria-pressed="true"] { box-shadow: 0 0 0 2px #2b211c; }
+  .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(390px, 100%), 1fr)); gap: 14px; }
+  .backdrop { border-radius: 14px; padding: 44px 12px; min-height: 240px; display: flex; align-items: center; justify-content: center; }
+  .backdrop.light { background: #f6f1ea; }
+  .backdrop.dark { background: #191513; }
+
+  /* ---------- the pop-up ---------- */
+  .pop {
+    position: relative; display: flex; width: 360px; max-width: 100%; height: 140px;
+    border-radius: 18px; overflow: hidden;
+    animation: pop-in .42s cubic-bezier(.2, .9, .3, 1.25) both;
+  }
+  .light .pop { background: #fffaf3; box-shadow: 0 0 0 1.5px rgba(232, 150, 40, .55), 0 14px 30px -10px rgba(80, 40, 10, .35); }
+  .dark .pop { background: #2a2320; color: #f6ede4; box-shadow: 0 0 0 1.5px rgba(242, 163, 58, .65), 0 14px 30px -10px rgba(0, 0, 0, .7); }
+  .pop.granted { box-shadow: 0 0 0 1.5px rgba(60, 170, 110, .6), 0 14px 30px -10px rgba(0, 0, 0, .35); }
+  .pop.leave { animation: pop-out .35s ease-in forwards; }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+  @keyframes pop-out { to { opacity: 0; transform: translateY(8px) scale(.97); } }
+
+  .stage { flex: none; width: 140px; height: 140px; }
+  .light .stage { background: radial-gradient(circle at 38% 30%, #fff6e8, #f8e0c4); }
+  .dark .stage { background: radial-gradient(circle at 38% 30%, #54443a, #352b26); }
+  .scene { display: block; width: 140px; height: 140px; }
+
+  .text { min-width: 0; padding: 14px 30px 14px 14px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  .meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #fde2b8; color: #94540a; }
+  .dark .tag { background: rgba(242, 163, 58, .2); color: #ffc677; }
+  .granted .tag { background: #d5f2e0; color: #1f7a4a; }
+  .dark .granted .tag { background: rgba(60, 170, 110, .22); color: #8ee0b2; }
+  .agent { display: inline-flex; align-items: center; gap: 5px; color: #8a7768; }
+  .dark .agent { color: #b9a596; }
+  .agent i { width: 8px; height: 8px; border-radius: 50%; background: var(--scarf); }
+  .headline { font-size: 15px; font-weight: 650; line-height: 1.25; }
+  .target { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: #8a7768; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dark .target { color: #b9a596; }
+  .close { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; opacity: .45; font-size: 17px; line-height: 24px; cursor: pointer; }
+  .close:hover { opacity: .8; }
+
+  /* ---------- the scene ---------- */
+  .scarf { fill: var(--scarf); }
+  .light .shadow { fill: rgba(90, 45, 10, .16); }
+  .dark .shadow { fill: rgba(0, 0, 0, .35); }
+  .scene * { transform-box: view-box; }
+
+  /* entrance: the owl pops in from the left */
+  .owl { transform-origin: 50px 126px; animation: enter .75s cubic-bezier(.3, 1.35, .5, 1) .3s both, hop 3.4s ease-in-out 1.1s infinite; }
+  @keyframes enter { 0% { transform: translateX(-74px) rotate(-10deg); } 70% { transform: translateX(3px) rotate(2deg); } 100% { transform: none; } }
+  @keyframes hop { 0%, 40% { transform: none; } 45% { transform: translateY(-3px); } 50%, 100% { transform: none; } }
+
+  /* knock-knock with the wing nearest the door */
+  .wing-r { transform-origin: 72px 88px; animation: knock 3.4s ease-in-out 1.1s infinite; }
+  @keyframes knock {
+    0%, 6% { transform: rotate(0); }
+    11% { transform: rotate(-22deg); }
+    15% { transform: rotate(-44deg); }
+    19% { transform: rotate(-22deg); }
+    23% { transform: rotate(-44deg); }
+    28% { transform: rotate(-16deg); }
+    34%, 100% { transform: rotate(0); }
+  }
+  /* squash on each tap */
+  .owl-body { transform-origin: 50px 126px; animation: squash 3.4s ease-in-out 1.1s infinite; }
+  @keyframes squash {
+    0%, 12%, 18%, 20%, 26%, 100% { transform: none; }
+    15%, 23% { transform: translateX(1px) scale(1.035, .965); }
+  }
+  /* door jolts, impact lines flash */
+  .leaf { transform-origin: 110px 126px; animation: jolt 3.4s linear 1.1s infinite; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1); }
+  @keyframes jolt {
+    0%, 14.5%, 17%, 22.5%, 25%, 100% { transform: none; }
+    15.2%, 23.2% { transform: translateX(1.2px) rotate(.8deg); }
+  }
+  .impact { opacity: 0; transform-origin: 94px 96px; animation: impact 3.4s ease-out 1.1s infinite; }
+  @keyframes impact {
+    0%, 14.5%, 19%, 22.5%, 27%, 100% { opacity: 0; transform: scale(.6); }
+    15.5%, 23.5% { opacity: 1; transform: scale(1.1); }
+  }
+  /* head: looks at the door, then tilts to you hopefully */
+  .head { transform-origin: 50px 88px; animation: tilt 3.4s ease-in-out 1.1s infinite; }
+  @keyframes tilt {
+    0%, 30% { transform: rotate(4deg); }
+    40%, 72% { transform: rotate(-9deg) translateY(-1px); }
+    82%, 100% { transform: rotate(4deg); }
+  }
+  .look { animation: look 3.4s ease-in-out 1.1s infinite; }
+  @keyframes look {
+    0%, 30% { transform: translate(2.2px, .4px); }
+    40%, 72% { transform: translate(0, -.6px); }
+    82%, 100% { transform: translate(2.2px, .4px); }
+  }
+  .lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: blink 3.4s linear 1.1s infinite; }
+  @keyframes blink {
+    0%, 49%, 53.5%, 86%, 91%, 100% { transform: scaleY(0); }
+    51%, 88.5% { transform: scaleY(1); }
+  }
+  .ends { transform-origin: 60px 96px; animation: sway 3.4s ease-in-out 1.1s infinite; }
+  @keyframes sway {
+    0%, 10% { transform: rotate(0); }
+    15% { transform: rotate(7deg); } 23% { transform: rotate(-5deg); } 30% { transform: rotate(4deg); }
+    40% { transform: rotate(-2deg); } 50%, 100% { transform: rotate(0); }
+  }
+  /* waiting: taps a foot */
+  .foot-r { transform-box: fill-box; transform-origin: 0% 60%; animation: tap 3.4s ease-in-out 1.1s infinite; }
+  @keyframes tap {
+    0%, 74%, 79%, 83%, 100% { transform: none; }
+    76.5%, 81% { transform: rotate(-16deg); }
+  }
+
+  /* ---------- user said yes ---------- */
+  .granted .scene * { animation: none !important; }
+  .granted .owl { animation: happy .42s ease-in-out 2 !important; }
+  @keyframes happy { 50% { transform: translateY(-9px) scaleY(1.04); } }
+  .granted .head { transform: rotate(-6deg); }
+  .granted .leaf { transform-origin: 93px 126px; transform: scaleX(.14); }
+  .granted .wing-r { transform: rotate(-12deg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pop, .scene * { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<!-- shared paint: soft clay lighting and shadow -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="clay" cx=".32" cy=".26" r=".85">
+      <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
+      <stop offset=".32" stop-color="#fff" stop-opacity=".08"/>
+      <stop offset=".68" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity=".3"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="1.3" flood-color="#3a1a08" flood-opacity=".28"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <h1>Knock pop-up prototype</h1>
+  <p class="sub">The owl pops in, knocks twice, looks at you hopefully, blinks and waits. Same pop-up in light and dark.</p>
+  <div class="controls">
+    <button class="btn" id="replay">↻ Replay</button>
+    <button class="btn" id="allow">Simulate: you said yes</button>
+    <span class="label">Scarf (agent):</span>
+    <span id="chips" style="display:inline-flex;gap:8px"></span>
+  </div>
+  <div class="stages">
+    <div class="backdrop light"><div class="slot"></div></div>
+    <div class="backdrop dark"><div class="slot"></div></div>
+  </div>
+</div>
+
+<script>
+  const AGENTS = [
+    { name: 'Claude', color: '#d97757' },
+    { name: 'Codex', color: '#3aa76d' },
+    { name: 'Gemini', color: '#4a86e8' },
+    { name: 'Any agent', color: '#2a9d8f' },
+  ];
+  let agent = AGENTS[0];
+
+  // a shape plus the same shape again with the clay lighting on top
+  const C = (tag, attrs, fill) => `<${tag} ${attrs} fill="${fill}"/><${tag} ${attrs} fill="url(#clay)"/>`;
+  const S = (tag, attrs) => `<${tag} ${attrs} class="scarf"/><${tag} ${attrs} fill="url(#clay)"/>`;
+
+  const BROWN = '#8b5437', WING = '#74432c', TUFT = '#7a462e', CREAM = '#f4e4cd', BELLY = '#f5e6d0', GOLD = '#f2a03c';
+
+  function scene() {
+    return `
+<svg class="scene" viewBox="0 0 140 140" aria-hidden="true">
+  <ellipse class="shadow" cx="111" cy="128.5" rx="28" ry="3"/>
+  <g class="door" filter="url(#soft)">
+    ${C('path', 'd="M86 128V56a24 24 0 0 1 48 0v72z"', '#f2a33a')}
+    <path d="M93 126V58a17 17 0 0 1 34 0v68z" fill="#ffe9ad"/>
+    <g class="leaf">
+      ${C('path', 'd="M93 126V58a17 17 0 0 1 34 0v68z"', '#e2673f')}
+      <g transform="translate(100 56)">${C('path', 'd="M0 3a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z"', '#f9c74f')}</g>
+      ${C('circle', 'cx="121" cy="90" r="3.6"', '#4f8fe6')}
+      <rect x="120" y="93.6" width="2.2" height="5" rx="1.1" fill="#3a6cc0"/>
+    </g>
+    ${C('rect', 'x="82" y="125" width="56" height="6" rx="2.5"', '#8a4f36')}
+  </g>
+  <g class="impact" stroke="#f0a23a" stroke-width="2.2" stroke-linecap="round" fill="none">
+    <path d="M88 94l-3.5-4M93 91.5v-6M98.5 94l4-4"/>
+  </g>
+  <ellipse class="shadow" cx="50" cy="127.5" rx="26" ry="3.4"/>
+  <g class="owl"><g class="owl-body" filter="url(#soft)">
+    ${C('ellipse', 'cx="42" cy="125" rx="6.5" ry="3.4"', GOLD)}
+    <g class="foot-r">${C('ellipse', 'cx="58" cy="125" rx="6.5" ry="3.4"', GOLD)}</g>
+    ${C('ellipse', 'cx="25" cy="100" rx="8" ry="16" transform="rotate(14 25 100)"', WING)}
+    ${C('ellipse', 'cx="50" cy="99" rx="27" ry="27"', BROWN)}
+    ${C('ellipse', 'cx="50" cy="106" rx="17" ry="17"', BELLY)}
+    <path d="M42 101.5q4 3 8 0M50 101.5q4 3 8 0M46 109.5q4 3 8 0" stroke="#d8c0a0" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <g class="head">
+      ${C('path', 'd="M24 53Q19 32 33 39Q31 45 37 49Z"', TUFT)}
+      ${C('path', 'd="M76 53Q81 32 67 39Q69 45 63 49Z"', TUFT)}
+      ${C('ellipse', 'cx="50" cy="64" rx="30" ry="26"', BROWN)}
+      ${C('circle', 'cx="39" cy="65" r="13"', CREAM)}
+      ${C('circle', 'cx="61" cy="65" r="13"', CREAM)}
+      <path d="M25 55Q38 44 50 57Q62 44 75 55Q62 50 50 62Q38 50 25 55Z" fill="${BROWN}"/>
+      <g class="look">
+        <circle cx="39" cy="66" r="8" fill="#2a1a14"/><circle cx="61" cy="66" r="8" fill="#2a1a14"/>
+        <circle cx="36.2" cy="62.9" r="2.8" fill="#fff"/><circle cx="58.2" cy="62.9" r="2.8" fill="#fff"/>
+        <circle cx="41.6" cy="68.7" r="1.2" fill="#fff" opacity=".8"/><circle cx="63.6" cy="68.7" r="1.2" fill="#fff" opacity=".8"/>
+      </g>
+      <ellipse class="lid" cx="39" cy="66" rx="10" ry="10" fill="#e7d1b2"/>
+      <ellipse class="lid" cx="61" cy="66" rx="10" ry="10" fill="#e7d1b2"/>
+      ${C('path', 'd="M45 73Q50 70.5 55 73Q53.5 80 50 83Q46.5 80 45 73Z"', GOLD)}
+      <ellipse cx="28.5" cy="77.5" rx="4.5" ry="2.6" fill="#f08c6e" opacity=".42"/>
+      <ellipse cx="71.5" cy="77.5" rx="4.5" ry="2.6" fill="#f08c6e" opacity=".42"/>
+    </g>
+    ${S('path', 'd="M22 85Q50 98 78 85Q81 90 78 95Q50 108 22 95Q19 90 22 85Z"')}
+    <g class="ends">
+      ${S('rect', 'x="55" y="95" width="9" height="19" rx="4.2" transform="rotate(10 59 95)"')}
+      ${S('rect', 'x="62" y="95" width="8" height="15" rx="4" transform="rotate(-8 66 95)"')}
+      ${S('ellipse', 'cx="60" cy="97" rx="5.5" ry="4.5"')}
+    </g>
+    <g class="wing-r">${C('ellipse', 'cx="75" cy="101" rx="8" ry="15.5" transform="rotate(-14 75 101)"', WING)}</g>
+  </g></g>
+</svg>`;
+  }
+
+  function card() {
+    return `
+<div class="pop" style="--scarf:${agent.color}" role="status">
+  <div class="stage">${scene()}</div>
+  <div class="text">
+    <div class="meta"><span class="tag">Needs your OK</span><span class="agent"><i></i>${agent.name}</span></div>
+    <div class="headline">Wants to open a folder outside your project</div>
+    <div class="target">~/Downloads/brand-assets</div>
+  </div>
+  <button class="close" aria-label="Hide">×</button>
+</div>`;
+  }
+
+  const allowBtn = document.getElementById('allow');
+  function render() {
+    document.querySelectorAll('.slot').forEach(s => { s.innerHTML = card(); });
+    allowBtn.disabled = false;
+  }
+
+  function grant() {
+    allowBtn.disabled = true;
+    document.querySelectorAll('.pop').forEach(p => {
+      p.classList.add('granted');
+      p.querySelector('.tag').textContent = 'Allowed';
+      p.querySelector('.headline').textContent = 'Thanks! Opening the folder';
+      setTimeout(() => p.classList.add('leave'), 1900);
+    });
+  }
+
+  document.getElementById('replay').onclick = render;
+  allowBtn.onclick = grant;
+  document.addEventListener('click', e => {
+    if (e.target.classList.contains('close')) e.target.closest('.pop').classList.add('leave');
+  });
+
+  const chips = document.getElementById('chips');
+  AGENTS.forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.style.background = a.color; b.title = a.name;
+    b.setAttribute('aria-label', a.name + ' scarf');
+    b.setAttribute('aria-pressed', a === agent);
+    b.onclick = () => {
+      agent = a;
+      chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+      render();
+    };
+    chips.appendChild(b);
+  });
+
+  render();
+</script>
+</body>
+</html>
